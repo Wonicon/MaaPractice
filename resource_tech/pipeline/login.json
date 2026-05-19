@@ -337,7 +337,6 @@
         },
         "next": [
             "[JumpBack]CheckStartScreen",
-            "[JumpBack]LoginCloseAnything",
             "[JumpBack]CloseLoginBonusReward",
             "[JumpBack]LoginUpdateNews",
             "[JumpBack]CloseLoginBonusPanel",
@@ -345,8 +344,25 @@
             "[JumpBack]ConfirmHome",
             "ConfirmHomeStop",
             "[JumpBack]关闭通知弹窗",
+            "[JumpBack]LoginCloseAnything",
             "[JumpBack]关闭过期道具提醒"
         ]
+    },
+    "关闭过期道具提醒": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "tech_popup_expedition_accept_ok.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "关闭过期道具提醒: 识别到tech_popup_expedition_accept_ok，点击目标"
+        }
     },
     "关闭通知弹窗": {
         "recognition": {
@@ -376,22 +392,6 @@
         },
         "focus": {
             "Node.Recognition.Succeeded": "关闭通知弹窗: 识别到info_title，点击右上"
-        }
-    },
-    "关闭过期道具提醒": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "template": [
-                    "tech_popup_expedition_accept_ok.png"
-                ]
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "focus": {
-            "Node.Recognition.Succeeded": "关闭过期道具提醒: 识别到tech_popup_expedition_accept_ok，点击目标"
         }
     }
 }
