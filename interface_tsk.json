@@ -35,5 +35,28 @@
                 "twinkle"
             ]
         }
+    ],
+    "preset": [
+        {
+            "name": "twinkle",
+            "description": "默认任务列表",
+            "task": [
+                {
+                    "name": "Login"
+                },
+                {
+                    "name": "Shop"
+                },
+                {
+                    "name": "日常任务"
+                },
+                {
+                    "name": "TSK领取日常奖励"
+                },
+                {
+                    "name": "领取邮件奖励"
+                }
+            ]
+        }
     ]
 }

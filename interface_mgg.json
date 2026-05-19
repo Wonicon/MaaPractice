@@ -95,5 +95,43 @@
                 "MGG"
             ]
         }
+    ],
+    "preset": [
+        {
+            "name": "MGG",
+            "description": "默认任务列表",
+            "task": [
+                {
+                    "name": "MGG登录"
+                },
+                {
+                    "name": "领邮件"
+                },
+                {
+                    "name": "采掘"
+                },
+                {
+                    "name": "免费石"
+                },
+                {
+                    "name": "课外活动"
+                },
+                {
+                    "name": "演习"
+                },
+                {
+                    "name": "前往迷宫"
+                },
+                {
+                    "name": "MAZE"
+                },
+                {
+                    "name": "CIRCLE"
+                },
+                {
+                    "name": "MISSION"
+                }
+            ]
+        }
     ]
 }
