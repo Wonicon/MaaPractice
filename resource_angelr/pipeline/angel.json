@@ -1,19 +1,4 @@
 {
-    "$__mpe_config_angel.json": {
-        "$__mpe_code": {
-            "prefix": "",
-            "lastSyncTime": 1777648026317,
-            "isModifiedExternally": false,
-            "filePath": "C:\\Users\\conci\\Downloads\\MaaXXX-win-x86_64-v0.0.2\\resource_angelr\\pipeline\\angel.json",
-            "savedViewport": {
-                "x": -2205,
-                "y": -654,
-                "zoom": 1.06
-            },
-            "filename": "angel.json",
-            "version": "v1.4.3"
-        }
-    },
     "Start": {
         "pre_delay": 0,
         "post_delay": 0,
@@ -25,14 +10,9 @@
             "[JumpBack]次",
             "[JumpBack]战斗开始",
             "[JumpBack]战斗中",
-            "[JumpBack]战斗结算"
-        ],
-        "$__mpe_code": {
-            "position": {
-                "x": 2049,
-                "y": 217
-            }
-        }
+            "[JumpBack]战斗结算",
+            "[JumpBack]AnyOK"
+        ]
     },
     "战斗中": {
         "recognition": {
@@ -46,12 +26,6 @@
         "post_delay": 100,
         "focus": {
             "Node.Recognition.Succeeded": "等待战斗结束"
-        },
-        "$__mpe_code": {
-            "position": {
-                "x": 2387,
-                "y": 578
-            }
         }
     },
     "战斗开始": {
@@ -68,23 +42,22 @@
         },
         "focus": {
             "Node.Recognition.Succeeded": "点击战斗开始"
-        },
-        "$__mpe_code": {
-            "position": {
-                "x": 2379,
-                "y": 335
-            }
         }
     },
     "战斗结算": {
         "recognition": {
             "type": "TemplateMatch",
             "param": {
+                "roi": [
+                    243,
+                    95,
+                    387,
+                    167
+                ],
                 "template": [
-                    "战斗结算.png",
-                    "弹窗OK.png",
-                    "you_win_in_maze.png"
-                ]
+                    "you_win_green.png"
+                ],
+                "green_mask": true
             }
         },
         "action": {
@@ -92,12 +65,6 @@
         },
         "focus": {
             "Node.Recognition.Succeeded": "点击战斗结算"
-        },
-        "$__mpe_code": {
-            "position": {
-                "x": 2409,
-                "y": 865
-            }
         }
     },
     "新任务": {
@@ -119,12 +86,6 @@
         },
         "focus": {
             "Node.Recognition.Succeeded": "点击新任务"
-        },
-        "$__mpe_code": {
-            "position": {
-                "x": 2381,
-                "y": -88
-            }
         }
     },
     "次": {
@@ -133,28 +94,32 @@
             "param": {
                 "template": [
                     "次.png"
+                ],
+                "order_by": "Score"
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "点击下一步"
+        }
+    },
+    "AnyOK": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "弹窗OK.png",
+                    ""
                 ]
             }
         },
         "action": {
-            "type": "Click",
-            "param": {
-                "target_offset": [
-                    20,
-                    20,
-                    -20,
-                    -20
-                ]
-            }
+            "type": "Click"
         },
         "focus": {
-            "Node.Recognition.Succeeded": "点击下一步"
-        },
-        "$__mpe_code": {
-            "position": {
-                "x": 2518,
-                "y": 123
-            }
+            "Node.Recognition.Succeeded": "点击战斗结算"
         }
     }
 }
