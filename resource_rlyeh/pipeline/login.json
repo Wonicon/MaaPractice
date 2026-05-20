@@ -208,6 +208,36 @@
             "Node.Recognition.Succeeded": "LoginConnecting...: 识别到Connecting...文字，等待通过"
         }
     },
+    "LoginItemDetailPopupClose": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    523,
+                    155,
+                    228,
+                    89
+                ],
+                "template": [
+                    "login_item.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    604,
+                    492,
+                    78,
+                    16
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "LoginItemDetailPopupClose: 识别到login_item，点击下方"
+        }
+    },
     "LoginRewardsPopup": {
         "recognition": {
             "type": "TemplateMatch",
@@ -364,36 +394,6 @@
         },
         "focus": {
             "Node.Recognition.Succeeded": "TitleScreen: 识别到tap_to_start，点击目标"
-        }
-    },
-    "LoginItemDetailPopupClose": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "roi": [
-                    523,
-                    155,
-                    228,
-                    89
-                ],
-                "template": [
-                    "login_item.png"
-                ]
-            }
-        },
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    604,
-                    492,
-                    78,
-                    16
-                ]
-            }
-        },
-        "focus": {
-            "Node.Recognition.Succeeded": "LoginItemDetailPopupClose: 识别到login_item，点击下方"
         }
     }
 }

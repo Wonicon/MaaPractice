@@ -44,6 +44,7 @@
         "action": {
             "type": "Click"
         },
+        "post_delay": 4000,
         "focus": {
             "Node.Recognition.Succeeded": "Task主线: 识别到template_1776696001539，点击左下"
         },
@@ -252,7 +253,8 @@
             "主线快速战斗执行",
             "主线快速战斗关闭",
             "主线报酬弹窗",
-            "主线战斗"
+            "主线战斗",
+            "[JumpBack]主线收菜升级弹窗"
         ]
     },
     "主线战斗": {
@@ -600,7 +602,8 @@
         },
         "next": [
             "主线收菜报酬弹窗",
-            "主线收菜有货"
+            "主线收菜有货",
+            "[JumpBack]主线收菜升级弹窗"
         ]
     },
     "剧情": {
@@ -755,10 +758,10 @@
             "type": "TemplateMatch",
             "param": {
                 "roi": [
-                    826,
-                    571,
-                    203,
-                    92
+                    691,
+                    564,
+                    463,
+                    101
                 ],
                 "template": [
                     "template_1776437714167.png"
@@ -869,18 +872,19 @@
             "type": "TemplateMatch",
             "param": {
                 "template": [
-                    "template_1776498921625.png"
-                ]
+                    "theater_book.png"
+                ],
+                "green_mask": true
             }
         },
         "action": {
             "type": "Click",
             "param": {
                 "target": [
-                    22,
-                    52,
-                    29,
-                    11
+                    21,
+                    39,
+                    34,
+                    22
                 ]
             }
         },
@@ -1381,9 +1385,9 @@
             "Node.Recognition.Succeeded": "竞技场继续找对手: 识别到対戦相手選択文字，点击右下"
         },
         "next": [
+            "竞技场继续找对手",
             "竞技场没次数",
-            "竞技场找对手",
-            "竞技场继续找对手"
+            "竞技场找对手"
         ]
     },
     "跳过": {
@@ -1495,5 +1499,29 @@
             "打开残响任务跳过面板",
             "选择已完成的残响任务"
         ]
+    },
+    "主线收菜升级弹窗": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "level_up_pop.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    526,
+                    61,
+                    225,
+                    35
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "主线收菜有货: 识别到template_1776696070719，点击目标"
+        }
     }
 }
