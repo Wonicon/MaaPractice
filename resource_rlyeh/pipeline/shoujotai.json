@@ -23,7 +23,8 @@
         "next": [
             "祭坛挑战用完",
             "祭坛挑战",
-            "SelectOpenBoss"
+            "SelectOpenBoss",
+            "[JumpBack]DetectItemDetail"
         ]
     },
     "Task主线": {
@@ -467,6 +468,30 @@
             "主线收菜无货",
             "主线收菜"
         ]
+    },
+    "主线收菜升级弹窗": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "level_up_pop.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    526,
+                    61,
+                    225,
+                    35
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "主线收菜有货: 识别到template_1776696070719，点击目标"
+        }
     },
     "主线收菜弹出": {
         "recognition": {
@@ -1059,7 +1084,8 @@
         "next": [
             "祭坛跳过",
             "执行祭坛战斗",
-            "祭坛挑战"
+            "祭坛挑战",
+            "[JumpBack]DetectItemDetail"
         ]
     },
     "祭坛挑战用完": {
@@ -1197,7 +1223,8 @@
             "Node.Recognition.Succeeded": "祭坛跳过执行: 识别到template_1776438553778，点击右下"
         },
         "next": [
-            "祭坛结果返回"
+            "祭坛结果返回",
+            "[JumpBack]DetectItemDetail"
         ]
     },
     "竞技场": {
@@ -1499,29 +1526,5 @@
             "打开残响任务跳过面板",
             "选择已完成的残响任务"
         ]
-    },
-    "主线收菜升级弹窗": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "template": [
-                    "level_up_pop.png"
-                ]
-            }
-        },
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    526,
-                    61,
-                    225,
-                    35
-                ]
-            }
-        },
-        "focus": {
-            "Node.Recognition.Succeeded": "主线收菜有货: 识别到template_1776696070719，点击目标"
-        }
     }
 }

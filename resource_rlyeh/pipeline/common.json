@@ -1,0 +1,74 @@
+{
+    "$__mpe_config_common": {
+        "$__mpe_code": {
+            "coordinateMode": "absolute-v1",
+            "filename": "common",
+            "prefix": "",
+            "savedViewport": {
+                "x": -3462,
+                "y": -699,
+                "zoom": 0.75
+            },
+            "version": "v1.5.3"
+        }
+    },
+    "CloseItemDetail": {
+        "$__mpe_code": {
+            "position": {
+                "x": 5335,
+                "y": 1389
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "CloseItemDetail",
+            "DetectINotemDetail"
+        ],
+        "recognition": {
+            "param": {
+                "expected": [
+                    "閉じる"
+                ]
+            },
+            "type": "OCR"
+        }
+    },
+    "DetectINotemDetail": {
+        "$__mpe_code": {
+            "position": {
+                "x": 5652,
+                "y": 1320
+            }
+        },
+        "inverse": true,
+        "recognition": {
+            "param": {
+                "template": [
+                    "login_item.png"
+                ]
+            },
+            "type": "TemplateMatch"
+        }
+    },
+    "DetectItemDetail": {
+        "$__mpe_code": {
+            "position": {
+                "x": 5031,
+                "y": 1405
+            }
+        },
+        "next": [
+            "CloseItemDetail"
+        ],
+        "recognition": {
+            "param": {
+                "template": [
+                    "login_item.png"
+                ]
+            },
+            "type": "TemplateMatch"
+        }
+    }
+}

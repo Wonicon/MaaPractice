@@ -14,14 +14,14 @@
         "action": {
             "type": "Click"
         },
+        "focus": {
+            "Node.Recognition.Succeeded": "ClickMonthTab: 识别到shop_montly_tab，点击目标"
+        },
         "next": [
             "FreeStonePackMonthly",
             "ClickMonthTab",
             "返回home"
-        ],
-        "focus": {
-            "Node.Recognition.Succeeded": "ClickMonthTab: 识别到shop_montly_tab，点击目标"
-        }
+        ]
     },
     "ClickPackTab": {
         "recognition": {
@@ -38,14 +38,14 @@
         "action": {
             "type": "Click"
         },
+        "focus": {
+            "Node.Recognition.Succeeded": "ClickPackTab: 识别到shop_pack_tab，点击目标"
+        },
         "next": [
             "FreeStonePack",
             "ClickPackTab",
             "ClickWeekTab"
-        ],
-        "focus": {
-            "Node.Recognition.Succeeded": "ClickPackTab: 识别到shop_pack_tab，点击目标"
-        }
+        ]
     },
     "ClickWeekTab": {
         "recognition": {
@@ -62,14 +62,14 @@
         "action": {
             "type": "Click"
         },
+        "focus": {
+            "Node.Recognition.Succeeded": "ClickWeekTab: 识别到shop_weekly_tab，点击目标"
+        },
         "next": [
             "FreeStonePackWeekly",
             "ClickWeekTab",
             "ClickMonthTab"
-        ],
-        "focus": {
-            "Node.Recognition.Succeeded": "ClickWeekTab: 识别到shop_weekly_tab，点击目标"
-        }
+        ]
     },
     "FreeShopGoHome": {
         "recognition": {
@@ -83,13 +83,13 @@
         "action": {
             "type": "Click"
         },
+        "focus": {
+            "Node.Recognition.Succeeded": "FreeShopGoHome: 识别到home，点击目标"
+        },
         "next": [
             "返回home",
             "FreeShopGoHome"
-        ],
-        "focus": {
-            "Node.Recognition.Succeeded": "FreeShopGoHome: 识别到home，点击目标"
-        }
+        ]
     },
     "FreeStonePack": {
         "recognition": {
@@ -124,15 +124,15 @@
         },
         "repeat": 3,
         "post_delay": 400,
+        "focus": {
+            "Node.Recognition.Succeeded": "FreeStonePack: 识别到free_stone_pack，点击左侧"
+        },
         "next": [
             "FreeStonePack",
             "[JumpBack]ShopExchange",
             "[JumpBack]ShopCheckReward",
             "ClickWeekTab"
-        ],
-        "focus": {
-            "Node.Recognition.Succeeded": "FreeStonePack: 识别到free_stone_pack，点击左侧"
-        }
+        ]
     },
     "FreeStonePackMonthly": {
         "recognition": {
@@ -166,15 +166,15 @@
             }
         },
         "post_delay": 400,
+        "focus": {
+            "Node.Recognition.Succeeded": "FreeStonePackMonthly: 识别到free_stone_montly，点击左侧"
+        },
         "next": [
             "[JumpBack]ShopExchange",
             "[JumpBack]ShopCheckReward",
             "FreeStonePackMonthly",
             "FreeShopGoHome"
-        ],
-        "focus": {
-            "Node.Recognition.Succeeded": "FreeStonePackMonthly: 识别到free_stone_montly，点击左侧"
-        }
+        ]
     },
     "FreeStonePackWeekly": {
         "recognition": {
@@ -208,15 +208,15 @@
             }
         },
         "post_delay": 400,
+        "focus": {
+            "Node.Recognition.Succeeded": "FreeStonePackWeekly: 识别到free_stone_weekly，点击左侧"
+        },
         "next": [
             "[JumpBack]ShopExchange",
             "[JumpBack]ShopCheckReward",
             "ClickMonthTab",
             "FreeStonePackWeekly"
-        ],
-        "focus": {
-            "Node.Recognition.Succeeded": "FreeStonePackWeekly: 识别到free_stone_weekly，点击左侧"
-        }
+        ]
     },
     "ShopCheckReward": {
         "recognition": {
@@ -231,9 +231,9 @@
                 "template": [
                     "shop_reward_title.png"
                 ],
-                "method": 10001,
+                "method": 5,
                 "threshold": [
-                    0.85
+                    0.8
                 ]
             }
         },
@@ -289,31 +289,40 @@
             "type": "TemplateMatch",
             "param": {
                 "roi": [
-                    1073,
-                    650,
-                    170,
-                    68
+                    1,
+                    242,
+                    254,
+                    414
                 ],
                 "template": [
-                    "shop.png"
+                    "home_mark.png"
                 ],
-                "method": 10001,
+                "green_mask": true,
                 "threshold": [
-                    0.9
+                    0.8
                 ]
             }
         },
         "pre_delay": 0,
         "action": {
-            "type": "Click"
+            "type": "Click",
+            "param": {
+                "target": [
+                    1114,
+                    675,
+                    105,
+                    22
+                ]
+            }
         },
+        "repeat": 5,
         "post_delay": 400,
+        "focus": {
+            "Node.Recognition.Succeeded": "StartFreeStone: 识别到shop，点击右下"
+        },
         "next": [
             "ClickPackTab",
             "StartFreeStone"
-        ],
-        "focus": {
-            "Node.Recognition.Succeeded": "StartFreeStone: 识别到shop，点击右下"
-        }
+        ]
     }
 }
