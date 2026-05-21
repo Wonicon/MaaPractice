@@ -56,7 +56,8 @@
         "next": [
             "[JumpBack]GomazeRewardPop",
             "[JumpBack]SelectNormalArea",
-            "GoMaze识别界面"
+            "GoMaze识别界面",
+            "ReEnterMaze"
         ]
     },
     "GoMaze_OCR": {
@@ -155,5 +156,25 @@
         "focus": {
             "Node.Recognition.Succeeded": "SelectNormalArea: 识别到maze_normal_area，点击目标"
         }
+    },
+    "ReEnterMaze": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "mgg_maze_result.png",
+                    "mgg_maze_rewards_shop.png",
+                    "mgg_maze_route.png",
+                    "mgg_maze_select_relic.png",
+                    "mgg_maze_buy_but_max.png",
+                    "mgg_battle_skip.png",
+                    "mgg_maze_buy_non_max.png",
+                    "mgg_maze_next.png"
+                ]
+            }
+        },
+        "next": [
+            "MGG MAZE 前总线"
+        ]
     }
 }

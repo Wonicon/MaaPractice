@@ -441,6 +441,36 @@
             "MGG 继续"
         ]
     },
+    "MazeMissOmakase": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    362,
+                    247,
+                    576,
+                    232
+                ],
+                "template": [
+                    "maze_omakese.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    596,
+                    539,
+                    97,
+                    11
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "MazeMissOmakase: 识别到maze_omakese，点击下方"
+        }
+    },
     "__buy_but_max": {
         "recognition": {
             "type": "TemplateMatch",
@@ -1400,43 +1430,13 @@
         "action": {
             "type": "Click"
         },
+        "repeat": 5,
         "focus": {
             "Node.Recognition.Succeeded": "选择路线_战斗: 识别到mgg_maze_route_battle，点击左上"
         },
         "next": [
             "选择路线",
-            "MGG 继续",
-            "选择路线_战斗"
+            "MGG 继续"
         ]
-    },
-    "MazeMissOmakase": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "roi": [
-                    362,
-                    247,
-                    576,
-                    232
-                ],
-                "template": [
-                    "maze_omakese.png"
-                ]
-            }
-        },
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    596,
-                    539,
-                    97,
-                    11
-                ]
-            }
-        },
-        "focus": {
-            "Node.Recognition.Succeeded": "MazeMissOmakase: 识别到maze_omakese，点击下方"
-        }
     }
 }
