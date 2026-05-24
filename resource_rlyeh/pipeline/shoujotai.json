@@ -21,10 +21,10 @@
             "Node.Recognition.Succeeded": "SelectOpenBoss: 识别到开催中，点击下方"
         },
         "next": [
+            "[JumpBack]DetectItemDetail",
             "祭坛挑战用完",
             "祭坛挑战",
-            "SelectOpenBoss",
-            "[JumpBack]DetectItemDetail"
+            "SelectOpenBoss"
         ]
     },
     "Task主线": {
@@ -754,6 +754,7 @@
             "Node.Recognition.Succeeded": "打开残响任务跳过面板: 识别到残响skip，点击目标"
         },
         "next": [
+            "[JumpBack]DetectItemDetail",
             "最大化残响任务跳过次数",
             "打开残响任务跳过面板"
         ]
@@ -865,6 +866,7 @@
             "Node.Recognition.Succeeded": "最大化残响任务跳过次数: 识别到スキップする回数を選択してください。文字，点击右侧"
         },
         "next": [
+            "[JumpBack]DetectItemDetail",
             "执行残响任务跳过",
             "最大化残响任务跳过次数"
         ]
@@ -888,6 +890,7 @@
             "Node.Recognition.Succeeded": "残响剧场8_取消编队: 识别到template_1776693478935，点击目标"
         },
         "next": [
+            "[JumpBack]DetectItemDetail",
             "残响剧场9_退出剧场",
             "残响剧场8_取消编队"
         ]
@@ -1082,10 +1085,10 @@
             "Node.Recognition.Succeeded": "祭坛挑战: 识别到挑战，点击右侧"
         },
         "next": [
+            "[JumpBack]DetectItemDetail",
             "祭坛跳过",
             "执行祭坛战斗",
-            "祭坛挑战",
-            "[JumpBack]DetectItemDetail"
+            "祭坛挑战"
         ]
     },
     "祭坛挑战用完": {
@@ -1145,6 +1148,7 @@
             "Node.Recognition.Succeeded": "祭坛最大跳过次数: 识别到template_1776438553778，点击右下"
         },
         "next": [
+            "[JumpBack]DetectItemDetail",
             "祭坛跳过执行",
             "祭坛最大跳过次数"
         ]
@@ -1223,8 +1227,8 @@
             "Node.Recognition.Succeeded": "祭坛跳过执行: 识别到template_1776438553778，点击右下"
         },
         "next": [
-            "祭坛结果返回",
-            "[JumpBack]DetectItemDetail"
+            "[JumpBack]DetectItemDetail",
+            "祭坛结果返回"
         ]
     },
     "竞技场": {
