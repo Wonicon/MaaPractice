@@ -1,40 +1,7 @@
 {
-    "$__mpe_config_派遣": {
-        "$__mpe_code": {
-            "coordinateMode": "absolute-v1",
-            "filename": "派遣",
-            "prefix": "",
-            "savedViewport": {
-                "x": -1352,
-                "y": -36,
-                "zoom": 0.33
-            },
-            "version": "v1.5.3"
-        }
-    },
-    "$__mpe_external_返回home_派遣": {
-        "$__mpe_code": {
-            "position": {
-                "x": 5434,
-                "y": 1300
-            }
-        }
-    },
     "SubTask派遣": {
-        "$__mpe_code": {
-            "position": {
-                "x": 3819,
-                "y": 709
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "next": [
-            "SubTask派遣",
-            "派遣_Panel"
-        ],
         "recognition": {
+            "type": "TemplateMatch",
             "param": {
                 "roi": [
                     1056,
@@ -45,15 +12,29 @@
                 "template": [
                     "template_1779722253570.png"
                 ]
-            },
-            "type": "TemplateMatch"
-        }
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "SubTask派遣",
+            "派遣_Panel"
+        ]
     },
     "派遣_Click派遣": {
-        "$__mpe_code": {
-            "position": {
-                "x": 4790,
-                "y": 556
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    481,
+                    145,
+                    702,
+                    426
+                ],
+                "expected": [
+                    "^派遣$"
+                ]
             }
         },
         "action": {
@@ -61,37 +42,11 @@
         },
         "next": [
             "派遣_Click派遣_确认"
-        ],
-        "recognition": {
-            "param": {
-                "expected": [
-                    "^派遣$"
-                ],
-                "roi": [
-                    481,
-                    145,
-                    702,
-                    426
-                ]
-            },
-            "type": "OCR"
-        }
+        ]
     },
     "派遣_Click派遣_确认": {
-        "$__mpe_code": {
-            "position": {
-                "x": 5079,
-                "y": 556
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "next": [
-            "派遣_Click派遣_确认",
-            "派遣_Click派遣_确认_Stop"
-        ],
         "recognition": {
+            "type": "TemplateMatch",
             "param": {
                 "roi": [
                     635,
@@ -102,32 +57,20 @@
                 "template": [
                     "template_1779722704371.png"
                 ]
-            },
-            "type": "TemplateMatch"
-        }
-    },
-    "派遣_Click派遣_确认_Stop": {
-        "$__mpe_code": {
-            "position": {
-                "x": 5464,
-                "y": 770
-            }
-        }
-    },
-    "派遣_Panel": {
-        "$__mpe_code": {
-            "position": {
-                "x": 4155,
-                "y": 750
             }
         },
+        "action": {
+            "type": "Click"
+        },
         "next": [
-            "[JumpBack]派遣_Click派遣",
-            "派遣下滑"
-        ],
-        "post_delay": 0,
-        "pre_delay": 0,
+            "派遣_Click派遣_确认",
+            "派遣_Click派遣_确认_Stop"
+        ]
+    },
+    "派遣_Click派遣_确认_Stop": {},
+    "派遣_Panel": {
         "recognition": {
+            "type": "TemplateMatch",
             "param": {
                 "roi": [
                     565,
@@ -138,18 +81,34 @@
                 "template": [
                     "template_1779722304559.png"
                 ]
-            },
-            "type": "TemplateMatch"
-        }
-    },
-    "派遣_Panel_Close": {
-        "$__mpe_code": {
-            "position": {
-                "x": 4925,
-                "y": 939
             }
         },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "[JumpBack]派遣_受取",
+            "[JumpBack]派遣_Click派遣",
+            "派遣下滑"
+        ]
+    },
+    "派遣_Panel_Close": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    565,
+                    73,
+                    181,
+                    65
+                ],
+                "template": [
+                    "template_1779722304559.png"
+                ]
+            }
+        },
+        "pre_delay": 0,
         "action": {
+            "type": "Click",
             "param": {
                 "target": [
                     1187,
@@ -157,38 +116,17 @@
                     31,
                     18
                 ]
-            },
-            "type": "Click"
+            }
         },
+        "post_delay": 0,
         "next": [
             "派遣_Panel_Close",
             "返回home"
-        ],
-        "post_delay": 0,
-        "pre_delay": 0,
-        "recognition": {
-            "param": {
-                "roi": [
-                    565,
-                    73,
-                    181,
-                    65
-                ],
-                "template": [
-                    "template_1779722304559.png"
-                ]
-            },
-            "type": "TemplateMatch"
-        }
+        ]
     },
     "派遣下滑": {
-        "$__mpe_code": {
-            "position": {
-                "x": 4504,
-                "y": 901
-            }
-        },
         "action": {
+            "type": "Swipe",
             "param": {
                 "begin": [
                     901,
@@ -204,12 +142,78 @@
                         5
                     ]
                 ]
-            },
-            "type": "Swipe"
+            }
         },
         "next": [
             "[JumpBack]派遣_Click派遣",
             "派遣_Panel_Close"
         ]
-    }
+    },
+    "派遣_受取": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "expected": [
+                    "受取る"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "[JumpBack]派遣_受取_关闭道具详情",
+            "[JumpBack]派遣_受取_报酬",
+            "派遣_受取_Stop"
+        ]
+    },
+    "派遣_受取_关闭道具详情": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    521,
+                    151,
+                    249,
+                    86
+                ],
+                "expected": [
+                    "アイテム詳細"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    882,
+                    190,
+                    7,
+                    10
+                ]
+            }
+        }
+    },
+    "派遣_受取_报酬": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "shop_reward_title.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    819,
+                    118,
+                    36,
+                    19
+                ]
+            }
+        }
+    },
+    "派遣_受取_Stop": {}
 }
