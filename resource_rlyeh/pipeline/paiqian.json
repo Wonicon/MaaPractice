@@ -1,0 +1,215 @@
+{
+    "$__mpe_config_派遣": {
+        "$__mpe_code": {
+            "coordinateMode": "absolute-v1",
+            "filename": "派遣",
+            "prefix": "",
+            "savedViewport": {
+                "x": -1352,
+                "y": -36,
+                "zoom": 0.33
+            },
+            "version": "v1.5.3"
+        }
+    },
+    "$__mpe_external_返回home_派遣": {
+        "$__mpe_code": {
+            "position": {
+                "x": 5434,
+                "y": 1300
+            }
+        }
+    },
+    "SubTask派遣": {
+        "$__mpe_code": {
+            "position": {
+                "x": 3819,
+                "y": 709
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "SubTask派遣",
+            "派遣_Panel"
+        ],
+        "recognition": {
+            "param": {
+                "roi": [
+                    1056,
+                    51,
+                    108,
+                    119
+                ],
+                "template": [
+                    "template_1779722253570.png"
+                ]
+            },
+            "type": "TemplateMatch"
+        }
+    },
+    "派遣_Click派遣": {
+        "$__mpe_code": {
+            "position": {
+                "x": 4790,
+                "y": 556
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "派遣_Click派遣_确认"
+        ],
+        "recognition": {
+            "param": {
+                "expected": [
+                    "^派遣$"
+                ],
+                "roi": [
+                    481,
+                    145,
+                    702,
+                    426
+                ]
+            },
+            "type": "OCR"
+        }
+    },
+    "派遣_Click派遣_确认": {
+        "$__mpe_code": {
+            "position": {
+                "x": 5079,
+                "y": 556
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "派遣_Click派遣_确认",
+            "派遣_Click派遣_确认_Stop"
+        ],
+        "recognition": {
+            "param": {
+                "roi": [
+                    635,
+                    455,
+                    194,
+                    81
+                ],
+                "template": [
+                    "template_1779722704371.png"
+                ]
+            },
+            "type": "TemplateMatch"
+        }
+    },
+    "派遣_Click派遣_确认_Stop": {
+        "$__mpe_code": {
+            "position": {
+                "x": 5464,
+                "y": 770
+            }
+        }
+    },
+    "派遣_Panel": {
+        "$__mpe_code": {
+            "position": {
+                "x": 4155,
+                "y": 750
+            }
+        },
+        "next": [
+            "[JumpBack]派遣_Click派遣",
+            "派遣下滑"
+        ],
+        "post_delay": 0,
+        "pre_delay": 0,
+        "recognition": {
+            "param": {
+                "roi": [
+                    565,
+                    73,
+                    181,
+                    65
+                ],
+                "template": [
+                    "template_1779722304559.png"
+                ]
+            },
+            "type": "TemplateMatch"
+        }
+    },
+    "派遣_Panel_Close": {
+        "$__mpe_code": {
+            "position": {
+                "x": 4925,
+                "y": 939
+            }
+        },
+        "action": {
+            "param": {
+                "target": [
+                    1187,
+                    96,
+                    31,
+                    18
+                ]
+            },
+            "type": "Click"
+        },
+        "next": [
+            "派遣_Panel_Close",
+            "返回home"
+        ],
+        "post_delay": 0,
+        "pre_delay": 0,
+        "recognition": {
+            "param": {
+                "roi": [
+                    565,
+                    73,
+                    181,
+                    65
+                ],
+                "template": [
+                    "template_1779722304559.png"
+                ]
+            },
+            "type": "TemplateMatch"
+        }
+    },
+    "派遣下滑": {
+        "$__mpe_code": {
+            "position": {
+                "x": 4504,
+                "y": 901
+            }
+        },
+        "action": {
+            "param": {
+                "begin": [
+                    901,
+                    529,
+                    22,
+                    11
+                ],
+                "end": [
+                    [
+                        881,
+                        222,
+                        7,
+                        5
+                    ]
+                ]
+            },
+            "type": "Swipe"
+        },
+        "next": [
+            "[JumpBack]派遣_Click派遣",
+            "派遣_Panel_Close"
+        ]
+    }
+}

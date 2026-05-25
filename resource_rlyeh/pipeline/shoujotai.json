@@ -1,4 +1,25 @@
 {
+    "DetectUnexpectedTeamManagePanel": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "expected": [
+                    "敵編成情報"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    1183,
+                    71,
+                    22,
+                    19
+                ]
+            }
+        }
+    },
     "SelectOpenBoss": {
         "recognition": {
             "type": "TemplateMatch",
@@ -387,7 +408,8 @@
             "主线战斗返回",
             "[JumpBack]主线战斗Loading",
             "剧情",
-            "主线战斗挑战"
+            "主线战斗挑战",
+            "[JumpBack]再生确认"
         ]
     },
     "主线战斗返回": {
@@ -449,6 +471,15 @@
         ]
     },
     "主线收菜": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "template_1779721342179.png"
+                ],
+                "green_mask": true
+            }
+        },
         "action": {
             "type": "Click",
             "param": {
@@ -692,7 +723,7 @@
             "Node.Recognition.Succeeded": "战斗中: 识别到template_1776693600445，等待通过"
         }
     },
-    "战斗中_副本33_副本50": {
+    "竞技场战斗中": {
         "recognition": {
             "type": "TemplateMatch",
             "param": {
@@ -830,6 +861,7 @@
             "Node.Recognition.Succeeded": "放映残响剧场: 识别到template_1776498582773，点击中上偏左"
         },
         "next": [
+            "[JumpBack]DetectUnexpectedTeamManagePanel",
             "残响回数为0",
             "选择已完成的残响任务",
             "放映残响剧场"
@@ -1277,8 +1309,12 @@
         },
         "next": [
             "竞技场没次数",
-            "竞技场找对手",
-            "竞技场内部"
+            "[JumpBack]竞技场找对手",
+            "竞技场内部",
+            "[JumpBack]竞技场出击",
+            "[JumpBack]竞技场继续找对手",
+            "[JumpBack]竞技场战斗中",
+            "[JumpBack]竞技场Loading"
         ]
     },
     "竞技场出击": {
@@ -1314,16 +1350,11 @@
         "timeout": 60000,
         "focus": {
             "Node.Recognition.Succeeded": "竞技场出击: 识别到颜色目标，点击右下"
-        },
-        "next": [
-            "[JumpBack]战斗中_副本33_副本50",
-            "竞技场继续找对手",
-            "竞技场出击"
-        ]
+        }
     },
     "竞技场找对手": {
         "recognition": {
-            "type": "ColorMatch",
+            "type": "OCR",
             "param": {
                 "roi": [
                     1058,
@@ -1331,21 +1362,10 @@
                     155,
                     477
                 ],
-                "lower": [
-                    [
-                        41,
-                        77,
-                        85
-                    ]
+                "expected": [
+                    "対戦"
                 ],
-                "upper": [
-                    [
-                        73,
-                        106,
-                        119
-                    ]
-                ],
-                "count": 100
+                "order_by": "Random"
             }
         },
         "action": {
@@ -1353,21 +1373,17 @@
         },
         "focus": {
             "Node.Recognition.Succeeded": "竞技场找对手: 识别到颜色目标，点击右侧"
-        },
-        "next": [
-            "竞技场出击",
-            "竞技场找对手"
-        ]
+        }
     },
     "竞技场没次数": {
         "recognition": {
             "type": "ColorMatch",
             "param": {
                 "roi": [
-                    326,
-                    146,
-                    63,
-                    79
+                    350,
+                    158,
+                    28,
+                    24
                 ],
                 "lower": [
                     [
@@ -1411,15 +1427,10 @@
         "action": {
             "type": "Click"
         },
-        "timeout": 60000,
+        "timeout": 4000,
         "focus": {
             "Node.Recognition.Succeeded": "竞技场继续找对手: 识别到対戦相手選択文字，点击右下"
-        },
-        "next": [
-            "竞技场继续找对手",
-            "竞技场没次数",
-            "竞技场找对手"
-        ]
+        }
     },
     "跳过": {
         "recognition": {
@@ -1530,5 +1541,104 @@
             "打开残响任务跳过面板",
             "选择已完成的残响任务"
         ]
+    },
+    "竞技场找对手_副本1": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    1058,
+                    128,
+                    155,
+                    477
+                ],
+                "lower": [
+                    [
+                        41,
+                        77,
+                        85
+                    ]
+                ],
+                "upper": [
+                    [
+                        73,
+                        106,
+                        119
+                    ]
+                ],
+                "count": 100
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "竞技场找对手: 识别到颜色目标，点击右侧"
+        }
+    },
+    "竞技场Loading": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    902,
+                    550,
+                    376,
+                    163
+                ],
+                "expected": [
+                    "Loading"
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "主线战斗Loading: 识别到Loading文字，等待通过"
+        }
+    },
+    "再生确认": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    535,
+                    215,
+                    224,
+                    59
+                ],
+                "expected": [
+                    "再生確認",
+                    "再生"
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "主线战斗Loading: 识别到Loading文字，等待通过"
+        },
+        "next": [
+            "再生确认_无语音再生"
+        ]
+    },
+    "再生确认_无语音再生": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    452,
+                    416,
+                    183,
+                    59
+                ],
+                "expected": [
+                    "ボイス無し再生",
+                    "ボイス無し"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "主线战斗Loading: 识别到Loading文字，等待通过"
+        }
     }
 }
