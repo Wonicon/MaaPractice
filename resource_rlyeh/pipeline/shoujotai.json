@@ -1308,13 +1308,13 @@
             "Node.Recognition.Succeeded": "竞技场内部: 识别到template_1776700960919，点击右上"
         },
         "next": [
-            "竞技场没次数",
-            "[JumpBack]竞技场找对手",
-            "竞技场内部",
-            "[JumpBack]竞技场出击",
             "[JumpBack]竞技场继续找对手",
             "[JumpBack]竞技场战斗中",
-            "[JumpBack]竞技场Loading"
+            "竞技场没次数",
+            "[JumpBack]竞技场找对手",
+            "[JumpBack]竞技场出击",
+            "[JumpBack]竞技场Loading",
+            "竞技场内部"
         ]
     },
     "竞技场出击": {
