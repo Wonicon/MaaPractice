@@ -10,8 +10,6 @@
         }
     },
     "E团本": {
-        "pre_delay": 0,
-        "post_delay": 0,
         "next": [
             "RaidClickQuest"
         ],
@@ -143,7 +141,6 @@
         "action": {
             "type": "Click"
         },
-        "repeat": 5,
         "next": [
             "RaidSelectRecomend12000",
             "RaidClickElement"
@@ -270,7 +267,7 @@
                     539
                 ],
                 "template": [
-                    "raid_recomend_12000.png"
+                    "raid34300.png"
                 ],
                 "threshold": [
                     0.9
