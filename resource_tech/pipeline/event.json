@@ -56,12 +56,14 @@
         },
         "action": {
             "type": "Click",
-            "target": [
-                34,
-                658,
-                52,
-                32
-            ]
+            "param": {
+                "target": [
+                    34,
+                    658,
+                    52,
+                    32
+                ]
+            }
         }
     },
     "ClickEvent出击": {
