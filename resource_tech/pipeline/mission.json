@@ -41,13 +41,13 @@
         "next": [
             "MissionWeeklyAcceptAll",
             "MissionClickWeekly",
-            "MissionClose"
+            "Tech_MissionClose"
         ],
         "focus": {
             "Node.Recognition.Succeeded": "MissionClickWeekly: 识别到mission_weekly，点击目标"
         }
     },
-    "MissionClose": {
+    "Tech_MissionClose": {
         "action": {
             "type": "Click",
             "param": {
@@ -62,7 +62,7 @@
         "post_delay": 1000,
         "next": [
             "确认home",
-            "MissionClose"
+            "Tech_MissionClose"
         ],
         "focus": {
             "Node.Recognition.Succeeded": "MissionClose: 直接命中，点击左上"
@@ -151,7 +151,7 @@
             "type": "Click"
         },
         "next": [
-            "MissionClose",
+            "Tech_MissionClose",
             "MissionWeeklyRewardsOK"
         ],
         "focus": {

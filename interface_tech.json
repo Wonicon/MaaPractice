@@ -2,7 +2,7 @@
     "task": [
         {
             "name": "Tech::Login",
-            "entry": "StartLogin",
+            "entry": "Tech_StartLogin",
             "resource": [
                 "Techcronoss"
             ]
