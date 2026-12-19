@@ -107,7 +107,8 @@
                 "screencap": "PrintWindow",
                 "mouse": "SendMessage",
                 "keyboard": "SendMessage"
-            }
+            },
+            "display_raw": true
         },
         {
             "name": "twinkle",
