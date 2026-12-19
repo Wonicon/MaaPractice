@@ -1,4 +1,12 @@
 {
-    "task": [],
+    "task": [
+        {
+            "name": "Otogi::进化素材（普通）",
+            "entry": "Otogi_PressStory",
+            "resource": [
+                "OtogiFrontier"
+            ]
+        }
+    ],
     "preset": []
 }
