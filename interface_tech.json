@@ -48,6 +48,13 @@
             "resource": [
                 "Techcronoss"
             ]
+        },
+        {
+            "name": "Tech::推进剧情",
+            "entry": "TaskClickNextQuest",
+            "resource": [
+                "Techcronoss"
+            ]
         }
     ],
     "preset": [

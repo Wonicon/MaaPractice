@@ -1,0 +1,116 @@
+{
+    "TaskClickNextQuest": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "expected": [
+                    "NEXT"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_offset": [
+                    22,
+                    117,
+                    -40,
+                    -1
+                ]
+            }
+        },
+        "next": [
+            "Click出击",
+            "TaskClickNextQuest"
+        ]
+    },
+    "Click出击": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "expected": [
+                    "出撃"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "ClickEventSkip",
+            "[JumpBack]InBattle",
+            "FinishBattle",
+            "Click出击"
+        ]
+    },
+    "ClickEventSkip": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "expected": [
+                    "SKIP"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "ConfirmEventSkip",
+            "ClickEventSkip"
+        ]
+    },
+    "ConfirmEventSkip": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    607,
+                    493,
+                    273,
+                    145
+                ],
+                "template": [
+                    "event_skip.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "[JumpBack]InBattle",
+            "FinishBattle",
+            "ConfirmEventSkip"
+        ]
+    },
+    "InBattle": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "expected": [
+                    "AUTO"
+                ]
+            }
+        }
+    },
+    "FinishBattle": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "expected": [
+                    "次へ",
+                    "次",
+                    "OK"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "TaskClickNextQuest",
+            "Click出击"
+        ]
+    }
+}
