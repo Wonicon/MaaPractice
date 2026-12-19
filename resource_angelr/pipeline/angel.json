@@ -110,8 +110,7 @@
             "type": "TemplateMatch",
             "param": {
                 "template": [
-                    "弹窗OK.png",
-                    ""
+                    "弹窗OK.png"
                 ]
             }
         },
