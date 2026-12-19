@@ -73,6 +73,16 @@
                 "./resource",
                 "./resource_otogi"
             ]
+        },
+        {
+            "name": "OtogiFrontier4K175",
+            "controller": [
+                "Otogi"
+            ],
+            "path": [
+                "./resource",
+                "./resource_otogii_4k175"
+            ]
         }
     ],
     "controller": [

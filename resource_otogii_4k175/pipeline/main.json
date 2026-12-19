@@ -1,0 +1,293 @@
+{
+    "Otogi4K_ClickCloseInfo": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "pink_close.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "LongPress"
+        },
+        "description": "点击粉色关闭按钮"
+    },
+    "Otogi4K_PressStory": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "home_story.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "LongPress"
+        },
+        "description": "从主页进故事任务",
+        "next": [
+            "Otogi4K_PressSubQuest",
+            "Otogi4K_PressStory"
+        ],
+        "anchor": {
+            "Otogi4K_NextQuest": "Otogi4K_nothing"
+        }
+    },
+    "Otogi4K_PressSubQuest": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "subquest.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "LongPress"
+        },
+        "description": "点按SubQuest",
+        "next": [
+            "Otogi4K_PressSubQuest",
+            "Otogi4K_PressEvolve"
+        ]
+    },
+    "Otogi4K_nothing": {},
+    "Otogi4K_PressEvolve": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "subquest_evolve.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "LongPress"
+        },
+        "next": [
+            "Otogi4K_PressEvolveAp100",
+            "Otogi4K_PressEvolve"
+        ]
+    },
+    "Otogi4K_PressEvolveAp100": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "subquest_evolve_ap100.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "LongPress"
+        },
+        "next": [
+            "Otogi4K_SubQuestNotEnough",
+            "Otogi4K_SubQuestPressConfirm",
+            "Otogi4K_PressEvolveAp100"
+        ]
+    },
+    "Otogi4K_SubQuestPressConfirm": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "expected": [
+                    "確定"
+                ]
+            }
+        },
+        "action": {
+            "type": "LongPress"
+        },
+        "next": [
+            "Otogi4K_SubQuestPressAuto",
+            "Otogi4K_SubQuestPressConfirm"
+        ]
+    },
+    "Otogi4K_SubQuestPressAuto": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "auto.png"
+                ],
+                "threshold": [
+                    0.9
+                ]
+            }
+        },
+        "action": {
+            "type": "LongPress"
+        },
+        "next": [
+            "Otogi4K_SubQuestPressSkip",
+            "Otogi4K_SubQuestPressAuto"
+        ]
+    },
+    "Otogi4K_SubQuestPressSkip": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "skip.png"
+                ],
+                "threshold": [
+                    0.9
+                ]
+            }
+        },
+        "action": {
+            "type": "LongPress"
+        },
+        "next": [
+            "Otogi4K_SubQuestPressSkip",
+            "Otogi4K_SubQuestPressMAX_Temp"
+        ]
+    },
+    "Otogi4K_SubQuestPressMAX_Temp": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "max.png"
+                ],
+                "threshold": [
+                    0.9
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_offset": [
+                    13,
+                    25,
+                    -29,
+                    -51
+                ]
+            }
+        },
+        "repeat": 10,
+        "next": [
+            "Otogi4K_SubQuestPressSkipOK"
+        ]
+    },
+    "Otogi4K_SubQuestPressSkipOK": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "OK.png"
+                ],
+                "threshold": [
+                    0.9
+                ]
+            }
+        },
+        "action": {
+            "type": "LongPress"
+        },
+        "post_delay": 10000,
+        "next": [
+            "Otogi4K_SubQuestPressBackToQuest",
+            "Otogi4K_SubQuestPressSkipOK"
+        ]
+    },
+    "Otogi4K_SubQuestPressBackToQuest": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "back_to_quest.png"
+                ],
+                "threshold": [
+                    0.9
+                ]
+            }
+        },
+        "action": {
+            "type": "LongPress"
+        },
+        "next": [
+            "Otogi4K_SubQuestCancelFriend",
+            "Otogi4K_SubQuestPressBackToQuest"
+        ]
+    },
+    "Otogi4K_SubQuestCancelFriend": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "cancel.png"
+                ],
+                "threshold": [
+                    0.9
+                ]
+            }
+        },
+        "action": {
+            "type": "LongPress"
+        },
+        "post_delay": 5000,
+        "next": [
+            "[Anchor]Otogi4K_NextQuest"
+        ]
+    },
+    "Otogi4K_SubQuestNotEnough": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "expected": [
+                    "挑戦回数が足りないためクエストに出発出来ませんでした",
+                    "スタージェムで挑戦回数を回復しますか"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "Otogi4K_SubQuestCancelQuest"
+        ]
+    },
+    "Otogi4K_SubQuestCancelQuest": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "cancel.png"
+                ],
+                "threshold": [
+                    0.9
+                ]
+            }
+        },
+        "action": {
+            "type": "LongPress"
+        },
+        "next": [
+            "Otogi4K_SubQuestGoBack",
+            "Otogi4K_SubQuestCancelQuest"
+        ]
+    },
+    "Otogi4K_SubQuestGoBack": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "back.png"
+                ],
+                "threshold": [
+                    0.9
+                ]
+            }
+        },
+        "action": {
+            "type": "LongPress"
+        },
+        "next": [
+            "[Anchor]Otogi4K_NextQuest"
+        ]
+    }
+}

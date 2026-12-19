@@ -6,6 +6,13 @@
             "resource": [
                 "OtogiFrontier"
             ]
+        },
+        {
+            "name": "Otogi::进化素材（4K175）",
+            "entry": "Otogi4K_PressStory",
+            "resource": [
+                "OtogiFrontier4K175"
+            ]
         }
     ],
     "preset": []
