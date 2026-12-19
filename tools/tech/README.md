@@ -53,7 +53,7 @@
 使用 Windows x64、Python 3.11 或更高版本及已登录的 DMM Game Player。保留仓库的 `resource` 和 `resource_tech`，在 `resource_tech/model/ocr` 下准备 `det.onnx`、`rec.onnx` 和 `keys.txt`。与 MGG 共用已有的 `.mgg-lib`。仅在缺少独立依赖时从仓库根目录安装。
 
 ```powershell
-python -m pip install --target .mgg-lib -r tools\mgg\requirements.txt
+.\install.cmd
 ```
 
 以下命令使用模拟输入或 MaaFW 自定义控制器，不会向游戏发送操作。依赖本地历史截图的用例需要保留对应素材。

@@ -53,7 +53,7 @@
 本机已在被 Git 忽略的 `.mgg-lib` 使用独立的 MaaFW，系统 Python 仍保留原版本。新机器需 Python x64、DMM Game Player 和已有的 OCR 模型。把模型放在 `resource/model/ocr`，使用仓库现有的 MGG 资源。根目录执行：
 
 ```powershell
-python -m pip install --target .mgg-lib -r tools/mgg/requirements.txt
+.\install.cmd
 $env:PYTHONPATH = ".mgg-lib"
 $env:PYTHONUTF8 = "1"
 python tools/mgg/test_recovery.py
