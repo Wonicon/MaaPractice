@@ -55,6 +55,13 @@
             "resource": [
                 "Techcronoss"
             ]
+        },
+        {
+            "name": "Tech::活动战斗",
+            "entry": "TaskEventBattle",
+            "resource": [
+                "Techcronoss"
+            ]
         }
     ],
     "preset": [

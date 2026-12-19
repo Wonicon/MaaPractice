@@ -1,0 +1,104 @@
+{
+    "TaskEventBattle": {
+        "next": [
+            "ClickGreySAB",
+            "[JumpBack]EventChangePage"
+        ]
+    },
+    "EventChangePage": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "page_cursor_right.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_offset": [
+                    40,
+                    11,
+                    -5,
+                    -22
+                ]
+            }
+        }
+    },
+    "ClickGreySAB": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "index": -1,
+                "template": [
+                    "gray_sab.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "ClickEvent出击",
+            "ClickGreySAB",
+            "[JumpBack]UnexpectedPartyScene"
+        ]
+    },
+    "UnexpectedPartyScene": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "expected": [
+                    "キャラ変更"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "target": [
+                34,
+                658,
+                52,
+                32
+            ]
+        }
+    },
+    "ClickEvent出击": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "expected": [
+                    "出撃"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "[JumpBack]InBattle",
+            "EventFinishBattle",
+            "ClickEvent出击"
+        ]
+    },
+    "EventFinishBattle": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "expected": [
+                    "次へ",
+                    "次",
+                    "OK"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "TaskEventBattle",
+            "EventFinishBattle"
+        ]
+    }
+}
