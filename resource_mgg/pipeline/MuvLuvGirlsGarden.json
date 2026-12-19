@@ -296,7 +296,8 @@
             "[JumpBack]MGG MAZE 误入抽卡",
             "[JumpBack]maze_buy_over_bug_shop",
             "MGG MAZE 前总线",
-            "MGG MAZE 探索"
+            "MGG MAZE 探索",
+            "[JumpBack]MazeMissOmakase"
         ]
     },
     "MGG MAZE 探索_retry": {
@@ -877,7 +878,8 @@
             "mgg_maze_over_confirm",
             "[JumpBack]maze_buy_over_bug_shop",
             "[JumpBack]MAZE前清除弹窗",
-            "__maze_reward_over"
+            "__maze_reward_over",
+            "[JumpBack]MazeMissOmakase"
         ]
     },
     "exercise_click_battle": {
@@ -1130,7 +1132,8 @@
             "[JumpBack]maze_buy_over_bug_shop",
             "MGG MAZE 探索",
             "mgg_maze_prepare",
-            "mgg_maze_prepare_retry"
+            "mgg_maze_prepare_retry",
+            "[JumpBack]MazeMissOmakase"
         ]
     },
     "mgg_maze_prepare_retry": {
@@ -1162,7 +1165,8 @@
         "next": [
             "MGG MAZE 探索",
             "mgg_maze_prepare_retry",
-            "[JumpBack]MazeMissOmakase"
+            "[JumpBack]MazeMissOmakase",
+            "[JumpBack]maze_buy_over_bug_shop"
         ]
     },
     "quest_click_exercise": {
