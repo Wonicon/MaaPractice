@@ -11,7 +11,7 @@
         "action": {
             "type": "LongPress"
         },
-        "description": "点击粉色关闭按钮"
+        "doc": "点击粉色关闭按钮"
     },
     "Otogi_PressStory": {
         "recognition": {
@@ -25,14 +25,14 @@
         "action": {
             "type": "LongPress"
         },
-        "description": "从主页进故事任务",
         "next": [
             "Otogi_PressSubQuest",
             "Otogi_PressStory"
         ],
         "anchor": {
             "Otogi_NextQuest": "Otogi_nothing"
-        }
+        },
+        "doc": "从主页进故事任务"
     },
     "Otogi_PressSubQuest": {
         "recognition": {
@@ -46,11 +46,11 @@
         "action": {
             "type": "LongPress"
         },
-        "description": "点按SubQuest",
         "next": [
             "Otogi_PressSubQuest",
             "Otogi_PressEvolve"
-        ]
+        ],
+        "doc": "点按SubQuest"
     },
     "Otogi_nothing": {},
     "Otogi_PressEvolve": {

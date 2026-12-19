@@ -161,14 +161,14 @@
             "name": "Otogi",
             "type": "Win32",
             "display_raw": true,
-            "doc": "1420x800",
             "win32": {
                 "class_regex": ".*",
                 "window_regex": "^オトギ",
                 "screencap": "PrintWindow",
                 "mouse": "LegacyEvent",
                 "keyboard": "LegacyEvent"
-            }
+            },
+            "description": "1420x800"
         }
     ],
     "task": [],
