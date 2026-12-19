@@ -101,7 +101,7 @@
             "Node.Recognition.Succeeded": "CloseInfo: 识别到close，点击目标"
         }
     },
-    "StartLogin": {
+    "TSK_StartLogin": {
         "next": [
             "[JumpBack]ClickLoginBonus",
             "[JumpBack]Loading",

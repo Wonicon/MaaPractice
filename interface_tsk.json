@@ -2,7 +2,7 @@
     "task": [
         {
             "name": "Login",
-            "entry": "StartLogin",
+            "entry": "TSK_StartLogin",
             "resource": [
                 "twinkle"
             ]

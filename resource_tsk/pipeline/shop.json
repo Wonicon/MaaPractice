@@ -54,7 +54,7 @@
         },
         "next": [
             "CheckInShopAndClickHome",
-            "CheckHome"
+            "TSK_CheckHome"
         ]
     },
     "ClickBuyConfirmOK": {

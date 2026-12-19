@@ -47,7 +47,7 @@
             "[JumpBack]ClickPresentAllRecv",
             "[JumpBack]PresentClosePop",
             "[JumpBack]Loading",
-            "CheckHome"
+            "TSK_CheckHome"
         ],
         "focus": {
             "Node.Recognition.Succeeded": "InPresentWindow: 识别到present_window，等待通过"

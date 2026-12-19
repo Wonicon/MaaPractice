@@ -116,7 +116,7 @@
             "type": "Click"
         },
         "next": [
-            "CheckHome",
+            "TSK_CheckHome",
             "BackToHome"
         ],
         "focus": {

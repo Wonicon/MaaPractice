@@ -35,7 +35,7 @@
             "BackToQuestFromExercise"
         ]
     },
-    "CheckHome": {
+    "TSK_CheckHome": {
         "recognition": {
             "type": "TemplateMatch",
             "param": {
@@ -276,7 +276,7 @@
             "Node.Recognition.Succeeded": "GoHome: 识别到home，点击左下"
         },
         "next": [
-            "CheckHome",
+            "TSK_CheckHome",
             "GoHome"
         ]
     },
