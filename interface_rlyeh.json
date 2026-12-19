@@ -76,6 +76,13 @@
             "resource": [
                 "邪神戦記ルルイエ少女隊X"
             ]
+        },
+        {
+            "name": "Rlyeh::派遣",
+            "entry": "SubTask派遣",
+            "resource": [
+                "邪神戦記ルルイエ少女隊X"
+            ]
         }
     ],
     "preset": [
