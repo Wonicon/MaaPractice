@@ -83,6 +83,13 @@
             "resource": [
                 "MGG"
             ]
+        },
+        {
+            "name": "MGG::过剧情（旧版）",
+            "entry": "MGG_Legacy_in",
+            "resource": [
+                "MGG"
+            ]
         }
     ],
     "preset": [
