@@ -81,7 +81,7 @@
             "type": "Win32",
             "win32": {
                 "class_regex": ".*",
-                "window_regex": "テクロノス",
+                "window_regex": "^テクロノスX$",
                 "screencap": "FramePool",
                 "mouse": "SendMessageWithCursorPos",
                 "keyboard": "SendMessageWithCursorPos"
