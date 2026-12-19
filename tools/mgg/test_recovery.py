@@ -1,0 +1,260 @@
+"""No process termination or physical mouse input. Run with Python unittest."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+
+import daily
+import circle_tasks
+import circle_shop
+import legacy
+import lifecycle
+import main
+import runner
+from progress import Progress
+
+
+class RecoveryTests(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.p = Progress(self.folder)
+        for module in (main, runner, daily):
+            p = patch.object(module, "log")
+            p.start()
+            self.addCleanup(p.stop)
+        for name in ("main.check_cancel", "main.evidence", "main.time.sleep"):
+            p = patch(name)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def service(self):
+        r = daily.Daily.__new__(daily.Daily)
+        r.progress = Progress(self.folder)
+        r.device = SimpleNamespace(target=SimpleNamespace(created="after"))
+        return r
+
+    def test_upgrade_and_atomicity(self):
+        self.p.path.write_text('["drills","mission"]')
+        self.folder.joinpath("pending.json").write_text('{"effect":"exercise:2"}')
+        j = Progress(self.folder)
+        self.assertEqual(j.effect, "exercise:2")
+        with self.assertRaises(RuntimeError):
+            j.finish()
+        with self.assertRaises(RuntimeError):
+            j.start(["dig"])
+        j.path.with_suffix(".tmp").write_text("{")
+        self.assertEqual(Progress(self.folder).effect, "exercise:2")
+
+    def test_outage_does_not_replay_completed_or_drop_later_steps(self):
+        self.p.start(["dig", "mail", "mission"])
+        self.p.finish()
+        r = self.service()
+        r.lobby = Mock()
+        r.mail = Mock(side_effect=runner.Disconnected("offline"))
+        # A moving fake home page never counts as a return to the title.
+        r.nav = Mock(side_effect=runner.WaitExpired("title never appeared"))
+        fresh = self.service()
+        fresh.lobby = Mock()
+        fresh.mail = Mock()
+        fresh.mission = Mock()
+        fresh.wait = Mock()
+        with patch("main.recover"), patch("main.new_session", return_value=fresh) as reboot:
+            main.run(r)
+        reboot.assert_called_once()
+        r.nav.assert_called_once_with(runner.NETWORK, (640, 547), "title", timeout=45)
+        fresh.lobby.assert_called_once()
+        fresh.mail.assert_called_once()
+        fresh.mission.assert_called_once()
+        saved = Progress(self.folder)
+        self.assertFalse(saved.queue)
+        self.assertEqual([i["step"] for i in saved.data["completed"]], ["dig","mail","mission"])
+
+    def test_stuck_budget_stops(self):
+        self.p.start(["mail"])
+        r = self.service()
+        r.mail = Mock(side_effect=runner.WaitExpired("stuck"))
+        r.lobby = Mock()
+        with patch("main.recover"), patch("main.new_session", return_value=r) as restart:
+            with self.assertRaisesRegex(runner.Stop, "额度"):
+                main.run(r, budget=1)
+        restart.assert_called_once()
+        self.assertEqual(Progress(self.folder).queue, ["mail"])
+
+    def test_after_battle_server_charged(self):
+        self.p.start(["drills"])
+        self.p.mark("battle attack", "exercise:1", "before")
+        r = self.service()
+        r.exercise_count = Mock(return_value=(0, None))
+        r.send = Mock()
+        r.exercise(0)
+        r.send.assert_not_called()
+        self.assertTrue(Progress(self.folder).done("exercise:1"))
+        self.assertIsNone(Progress(self.folder).pending)
+
+    def test_charged_battle_with_late_circle_credit_does_not_repeat(self):
+        self.p.start(["drills"])
+        self.p.mark("battle attack", "exercise:5", "before")
+        r = self.service()
+        r.exercise_count = Mock(return_value=(4, None))
+        r.send = Mock()
+        self.assertEqual(r.exercise(1), 1)
+        r.send.assert_not_called()
+        self.assertTrue(Progress(self.folder).done("exercise:5"))
+
+    def test_never_scroll_or_scan_weekly(self):
+        r = self.service()
+        r.send = Mock()
+        r.wait = Mock()
+        with self.assertRaises(runner.Stop):
+            circle_tasks.find_card(r, circle_tasks.WEEK, circle_tasks.DRILL)
+        r.wait.assert_not_called()
+        r.send.assert_not_called()
+
+    def test_drill_needs_consistent_row(self):
+        row = circle_tasks.Row("戦術演習に1回挑戦する", "0/1", "挑戦")
+        self.assertEqual(row.counts(circle_tasks.DRILL, 1), (0, 1))
+        for fraction, action in (("0/1", "受取"), ("1/1", "挑戦"), ("0/5", "挑戦"), ("", "挑戦")):
+            with self.assertRaises(runner.Stop):
+                circle_tasks.Row(row.title, fraction, action).counts(circle_tasks.DRILL, 1)
+
+    def test_wrong_circle_balance_blocks_trade(self):
+        r = self.service()
+        r.integer = Mock(side_effect=[13, 3])
+        with self.assertRaises(runner.Stop):
+            circle_shop.check_cost(r, None, 13, 5, 378)
+
+    def test_after_battle_server_did_not_charge(self):
+        self.p.start(["drills"])
+        self.p.mark("battle attack", "exercise:1", "before")
+        r = self.service()
+        r.exercise_count = Mock(side_effect=[(1,None), (1,None), (0,None), (0,None)])
+        r.has = Mock(return_value=True)
+        r.nav = Mock(return_value=("battle attack", None))
+        r.wait = Mock()
+        r.send = Mock(side_effect=lambda rule, a, xy, **kw:
+                      r.progress.mark(rule, kw["effect"], "after"))
+        r.exercise(1)
+        r.send.assert_called_once()
+        self.assertEqual(r.progress.data["verified"]["exercise:1"], "exercise:0")
+
+    def test_changed_count_stops_without_click(self):
+        self.p.start(["drills"])
+        self.p.mark("battle attack", "exercise:1", "before")
+        r = self.service()
+        r.send = Mock()
+        r.exercise_count = Mock(return_value=(5, None))
+        with self.assertRaises(runner.Stop):
+            r.exercise(1)
+        r.send.assert_not_called()
+        self.assertEqual(Progress(self.folder).effect, "exercise:1")
+
+    def test_same_session_cannot_replay_pending(self):
+        self.p.start(["mail"])
+        self.p.mark("mail shared", "world mail", "after")
+        with self.assertRaises(runner.Stop):
+            self.service().reconcile("world mail", False)
+        self.assertEqual(Progress(self.folder).effect, "world mail")
+
+    def test_pending_daily_replaced_by_paid(self):
+        self.p.start(["packs"])
+        self.p.mark("buy", "daily", "before")
+        r = self.service()
+        r.nav = Mock()
+        r.send = Mock()
+        r.wait = Mock(return_value=(None, None))
+        r.has = Mock(return_value=False)
+        r.v = Mock()
+        r.v.read.return_value = "1,000"
+        r.packs()
+        r.send.assert_not_called()
+        self.assertIn("unconfirmed", Progress(self.folder).data["verified"]["daily"])
+
+    def test_claimed_week_skips_day(self):
+        self.p.start(["mission"])
+        self.p.mark("missions mw claim", "missions mw", "before")
+        r = self.service()
+        r.nav = Mock()
+        r.send = Mock()
+        r.words = Mock()
+        r.wait = Mock(return_value=("missions mw claimed", None))
+        r.mission()
+        r.words.assert_called_once_with(None, "missions mw claim")
+        r.send.assert_not_called()
+        self.assertTrue(Progress(self.folder).done("missions mw"))
+
+    def test_unverified_card_is_not_paid_or_free(self):
+        self.p.start(["packs"])
+        r = self.service()
+        r.nav = Mock()
+        r.send = Mock()
+        r.wait = Mock(return_value=("shop pack_on daily", None))
+        r.has = Mock(return_value=False)
+        r.v = Mock()
+        for price in ("", "無料", "1,00"):
+            r.v.read.return_value = price
+            with self.assertRaisesRegex(runner.Stop, "价格不明确"):
+                r.packs()
+        r.send.assert_not_called()
+        self.assertFalse(r.progress.data["verified"])
+
+    def test_failed_navigation_rechecks_source_before_retry(self):
+        r = self.service()
+        r.wait = Mock(side_effect=[("source",None),runner.WaitExpired(),
+                                   ("source",None),("dest",None)])
+        r.device.capture = Mock()
+        r.has = Mock(return_value=True)
+        r.send = Mock()
+        r.nav("source", (1,1), "dest")
+        self.assertEqual(r.send.call_count, 2)
+        r.has.assert_called_once()
+
+    def test_reused_pid_rejected(self):
+        binding = lifecycle.Binding(5, 7, Path("game.exe"), "first")
+        with patch.object(lifecycle.win32api,"OpenProcess", return_value=Mock()), \
+             patch.object(lifecycle,"identity", return_value=lifecycle.Binding(
+                 5, 7, binding.path, "second")), \
+             patch.object(lifecycle.win32api,"TerminateProcess") as kill:
+            with self.assertRaises(RuntimeError):
+                lifecycle.terminate(binding)
+            kill.assert_not_called()
+
+    def test_idle_timer_resets_when_mouse_moves(self):
+        positions = [(1,2), (1,2), (7,8), (7,8), (7,8), (7,8)]
+        timer = iter(i*.1 for i in range(100))
+        with patch.object(legacy.gui,"GetCursorPos",side_effect=positions) as pos, \
+             patch.object(legacy.gui,"GetForegroundWindow",return_value=42), \
+             patch.object(legacy.api,"GetLastInputInfo",return_value=1), \
+             patch.object(legacy,"busy",return_value=False), \
+             patch.object(legacy,"check_cancel"), \
+             patch.object(legacy.time,"monotonic", side_effect=timer):
+            sample = legacy.quiet(idle=.35)
+        self.assertEqual(sample[0], (7,8))
+        self.assertGreaterEqual(pos.call_count, 5)
+
+    def test_cleanup_even_if_click_fails(self):
+        with patch("legacy.notice") as view, patch("legacy.Mouse") as mouse:
+            mouse.return_value.restore.return_value = {}
+            with self.assertRaises(RuntimeError):
+                with legacy.legacy_input(5, (10, 30), Mock()) as loan:
+                    loan.submitted = True
+                    raise RuntimeError("input failed")
+            mouse.return_value.restore.assert_called_once()
+            view.return_value.__exit__.assert_called_once()
+
+    def test_no_mouse_warp_after_user_takes_over(self):
+        m = legacy.Mouse.__new__(legacy.Mouse)
+        m.position, m.point, m.game, m.focus = (10,20),(100,200),7,8
+        with patch.object(legacy.gui,"GetCursorPos",return_value=(900,700)), \
+             patch.object(legacy.gui,"GetForegroundWindow",return_value=9), \
+             patch.object(legacy.api,"SetCursorPos") as warp, \
+             patch.object(legacy.u,"SetForegroundWindow") as focus:
+            self.assertTrue(m.restore()["cursor_taken"])
+            warp.assert_not_called()
+            focus.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

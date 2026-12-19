@@ -1,0 +1,251 @@
+"""Daily routines. A checkpoint is advanced only after returning to the lobby."""
+import re
+import time
+
+import circle_shop
+import maze
+from circle_tasks import DAY, WEEK, scan_drills
+from runner import Runner, Stop, log
+
+HOME = "gift mission"
+QUEST = "quest activity_btn house"
+REWARD = "received ok"
+ACT = "activity activity_close"
+
+
+class Daily(Runner):
+    def lobby(self):
+        rule, _ = self.wait(HOME, "notice close", "title", timeout=90)
+        if rule == "title":
+            rule, _ = self.nav("title", (640, 625), HOME, "notice close",
+                               animated=True, timeout=150)
+        if rule == "notice close":
+            self.nav(rule, (640, 649), HOME, timeout=30)
+
+    def home(self, page):
+        self.nav(page, (1089, 35), HOME, timeout=30)
+
+    def mail(self):
+        if self.progress.done("world mail"):
+            return
+        self.nav(HOME, (1226, 162), "mail local world_btn", "mail shared")
+        rule, a = self.nav("mail local world_btn", (83, 360), "mail shared")
+        time.sleep(.6)
+        _, a = self.wait("mail shared")
+        if self.has(a, "empty"):
+            self.words(a, "mail shared empty")
+            self.reconcile("world mail", True)
+            self.progress.record("world mail", "empty")
+            log("empty", task="world mail")
+        else:
+            roi = (1060, 558, 178, 41)
+            if (not self.has(a, "mail shared") or
+                    self.v.read(a, roi, line=True) != "一括受取"):
+                raise Stop("共享邮箱状态未知")
+            self.reconcile("world mail", False)
+            self.send("mail shared", a, (1148, 579), extra=[roi], effect="world mail")
+            self.wait(REWARD, timeout=60)
+            self.ack("world mail")
+            self.nav(REWARD, (640, 649), "mail shared empty")
+        self.home("mail shared house")
+
+    def claim(self, page, *, effect=None):
+        effect = effect or page
+        if self.progress.done(effect):
+            return
+        if self.progress.effect and self.progress.effect != effect:
+            return  # resuming the weekly tab
+        off = page + " claimed"
+        clear = page + " mission_clear"
+        end = (clear, off)
+        rule, a = self.wait(page + " claim", *end)
+        if rule in end or self.progress.effect == effect:
+            time.sleep(1 if self.progress.effect == effect else .35)
+            rule, a = self.wait(page + " claim", *end)
+            self.words(a, clear if rule == clear else page + " claim")
+            self.reconcile(effect, rule in end)
+        if rule in end:
+            self.progress.record(effect, "cleared" if rule == clear else "nothing to claim")
+            return
+        self.send(rule, a, (1149, 664), effect=effect)
+        # A points-only award has no OK dialog. During the chest animation
+        # the button also dims briefly, so wait for a stable outcome.
+        rule, _ = self.wait(REWARD, *end, timeout=60)
+        if rule in end:
+            time.sleep(3)
+            rule, _ = self.wait(REWARD, *end)
+        if rule == REWARD:
+            self.nav(REWARD, (640, 649), *end)
+            # The contribution animation sometimes starts after the OK dialog.
+            time.sleep(1)
+        rule, a = self.wait(*end, timeout=30)
+        self.words(a, clear if rule == clear else page + " claim")
+        self.progress.record(effect, "cleared" if rule == clear else "claimed")
+        self.ack(effect)
+
+    def circle_day(self):
+        self.nav(HOME + " circle_btn", (546, 661), "circle circle_mission")
+        page, _ = self.nav("circle circle_mission", (1018, 121), DAY, WEEK)
+        if page == WEEK:
+            self.nav(WEEK, (72, 317), DAY)
+
+    def circle_week(self):
+        self.nav(DAY + " cw_btn", (72, 404), WEEK)
+
+    def check_drills(self):
+        self.circle_day()
+        day = scan_drills(self)
+        self.home(DAY)
+        plan = dict(daily=day, need=day["need"])
+        log("circle_drills", **plan)
+        return plan
+
+    def circle(self):
+        circle_shop.complete(self)
+
+    def maze(self):
+        maze.complete(self)
+
+    def mission(self):
+        self.nav(HOME, (1226, 240), "missions md")
+        self.claim("missions md")
+        self.nav("missions md mw_btn", (78, 356), "missions mw")
+        self.claim("missions mw")
+        self.home("missions mw")
+
+    def relic(self):
+        # Only close the reward overlay. The page underneath can vary.
+        source = "relic_get relic_x"
+        self.wait(source, timeout=5)
+        self.nav(source, (1236, 43), "event_next", "route route_btn", "relic_choice",
+                 "maze_result", timeout=5)
+
+    def dig(self):
+        if self.progress.done("dig"):
+            return
+        rule, a = self.nav(HOME + " quest_btn", (975, 526), "dig close collect",
+                           "dig close dig_disabled", animated=True)
+        if self.has(a, "dig_disabled"):
+            time.sleep(.35)
+            rule, a = self.wait("dig close collect", "dig close dig_disabled")
+            self.words(a, "dig")
+            if self.has(a, "dig_disabled"):
+                self.progress.record("dig", "disabled")
+        self.reconcile("dig", self.has(a, "dig_disabled"))
+        if self.has(a, "collect"):
+            self.send(rule, a, (958, 565), effect="dig")
+            rule, _ = self.wait(REWARD, "level rank", timeout=60)
+            if rule == "level rank":
+                self.nav(rule, (632, 230), REWARD)
+            self.ack("dig")
+            self.nav(REWARD, (640, 649), "dig close")
+        self.nav("dig close", (640, 650), HOME)
+
+    def packs(self):
+        self.nav(HOME + " shop_btn", (1205, 663), "sale shop_x")
+        self.nav("sale shop_x", (580, 391), "shop pack house", animated=True)
+        self.nav("shop pack house", (80, 275), "shop pack_on daily")
+        prev = None
+        for tab, x, button in (("daily", 0, ""), ("weekly", 567, "week_btn"),
+                               ("monthly", 850, "month_btn")):
+            page = "shop pack_on " + tab
+            if prev:
+                self.nav(prev + " " + button, (x, 127), page)
+            prev = page
+            if self.progress.done(tab) or self.progress.effect not in (None, tab):
+                continue
+            # Never treat a missing template as evidence that a pack is paid.
+            for attempt in range(3):
+                time.sleep(.5)
+                _, a = self.wait(page)
+                price = self.v.read(a, (304, 438, 96, 44), line=True)
+                free = self.has(a, "free_card")
+                if ((free and price == "無料") or
+                        (not free and re.fullmatch(r"[1-9][0-9]{0,2}(?:,[0-9]{3})*", price))):
+                    break
+            else:
+                raise Stop("礼包列表价格不明确，未操作 " + tab)
+            if not free:
+                if self.progress.effect == tab:
+                    # A paid card can replace the free one. It doesn't prove delivery.
+                    self.progress.resolve(tab, "unconfirmed: replaced by paid card")
+                    log("unconfirmed", task=tab, reason="paid card, no retry")
+                    continue
+                self.progress.record(tab, dict(status="paid", price=price))
+                log("skip", task=tab, reason="paid first card", price=price)
+                continue
+            # Open only a card with a positive price-label match. Never retry a buy.
+            if self.v.read(a, (304, 438, 96, 44)) != "無料":
+                raise Stop("列表价格不明确")
+            self.send(page + " free_card", a, (350, 461))
+            rule, a = self.wait("buy free buy_btn cancel")
+            price = (632, 402, 74, 44)
+            item = (476, 123, 330, 38)
+            name = self.v.read(a, item)
+            if not free_pack(tab, name, self.v.read(a, price)):
+                raise Stop("仅允许指定周期的免费礼包")
+            self.reconcile(tab, False)
+            self.send(rule, a, (757, 649), extra=[price, item], effect=tab)
+            self.wait("bought items ok", timeout=60)
+            self.ack(tab)
+            self.nav("bought items ok", (640, 650), page)
+        self.home(prev + " house")
+
+    def quest(self):
+        self.nav(HOME + " quest_btn", (770, 659), QUEST)
+
+    def activity(self):
+        if self.progress.done("dispatch"):
+            return
+        self.quest()
+        self.nav(QUEST, (1081, 560), ACT)
+        states = ("activity take", "activity dispatch", "activity take_off dispatch_off")
+        rule, a = self.wait(*states)
+        if rule == states[-1] or self.progress.pending:
+            time.sleep(.5)
+            rule, a = self.wait(*states)
+            self.words(a, "activity")
+        if rule == states[-1]:
+            self.progress.record("activity", "in progress")
+        self.reconcile("activity rewards", not self.has(a, "take"))
+        self.reconcile("dispatch", rule == "activity take_off dispatch_off")
+        if self.has(a, "take"):
+            self.send(rule, a, (879, 648), effect="activity rewards")
+            self.wait(REWARD, timeout=60)
+            self.ack("activity rewards")
+            self.nav(REWARD, (640, 649), ACT)
+        rule, _ = self.wait("activity dispatch", "activity take_off dispatch_off")
+        if rule == "activity dispatch":
+            rule, a = self.nav(rule, (639, 651), "dispatch_check dispatch_ok")
+            self.send(rule, a, (755, 649), effect="dispatch")
+            self.wait("activity take_off dispatch_off", timeout=60)
+            self.ack("dispatch")
+            time.sleep(2)
+        self.nav(ACT, (402, 649), QUEST)
+        self.home(QUEST)
+
+    def drills(self):
+        plan = self.check_drills()
+        need = plan["need"]
+        self.progress.record("circle_before", plan)
+        if not need and not self.progress.pending:
+            log("skip", task="drills", reason="no outstanding Circle drill")
+            return
+        if any(k.startswith("exercise:") for k in self.progress.data["verified"]):
+            raise Stop("本轮演习已有扣次记录，社团尚未更新，未重复出击")
+        self.quest()
+        self.nav(QUEST + " exercise_btn", (1008, 433), "exercise house", timeout=35)
+        played = self.exercise(need)
+        self.home("exercise house")
+        if played:
+            after = self.check_drills()
+            self.progress.record("circle_after", after)
+            if after["need"] > max(0, need-played):
+                raise Stop("社团进度未按出击次数更新，禁止继续出击")
+        if need > played:
+            log("unavailable", task="drills", reason="no attempts left", missing=need-played)
+
+
+def free_pack(tab, name, price):
+    prefix = {"daily": "デイリー", "weekly": "ウィークリー", "monthly": "マンスリー"}
+    return price == "無料" and name == prefix[tab] + "無料パック"

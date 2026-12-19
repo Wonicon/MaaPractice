@@ -1,0 +1,230 @@
+"""Circle-gated maze exploration. The whole attempt stays pending until its receipt."""
+import re
+import time
+
+import cv2
+
+from circle_tasks import DAY, MAZE, find_card
+from runner import Stop, WaitExpired, log
+from vision import crop
+
+START = "maze maze_start house"
+FORMATION = "maze_formation maze_team house"
+GET = "relic_get relic_x"
+ROUTE = "route route_btn maze_relic_header"
+PICK = "relic_choice maze_relic_header"
+REPORT = "report next"
+LEAVE = "maze_leave explore_status"
+RESULT = "maze_result maze_result_next"
+TUNE = "tune tune_ore tune_done"
+ACTIVE = (GET, RESULT, REPORT, ROUTE, PICK, LEAVE, TUNE, "event_options", "event_next")
+ORE = (1152, 41, 100, 30)
+RATE = (1144, 110, 74, 34)
+FLOOR = (140, 15, 112, 50)
+DAILY = TUNE + " tune_daily"
+TABS = (("tune_u", 704, 50), ("tune_d", 553, 40),
+        ("tune_s2", 397, 30), ("tune_s1", 245, 20))
+
+
+def balance(r, image):
+    # Right-aligned zero has very little ink. Tighten the OCR box around
+    # all digits, without ever interpreting the absence of ink as zero.
+    mask = cv2.inRange(crop(image, ORE), (0, 0, 0), (142, 142, 142))
+    x, y, w, h = cv2.boundingRect(mask)
+    if not 10 <= h <= 24 or not 4 <= w <= 85:
+        raise Stop("未找到矿石数量")
+    box = (ORE[0]+x-7, ORE[1]+y-6, w+14, h+12)
+    return r.integer(image, box, (1172, 36, 86, 42))
+
+
+def ore_state(r):
+    previous = None
+    for _ in range(6):
+        time.sleep(.35)
+        _, a = r.wait(TUNE)
+        try:
+            amount = balance(r, a)
+        except Stop:
+            previous = None
+            continue
+        if previous == amount:
+            return amount, a
+        previous = amount
+    raise Stop("迷宫矿石数无法核对")
+
+
+def spend(r, source, a, point, price_box, before, cost):
+    if not 0 < cost <= before or not r.has(a, source):
+        raise Stop("迷宫矿石不足或商品不符")
+    # This is a sub-operation inside an already journaled exploration.
+    r.progress.record("ore_pending", dict(before=before, cost=cost, source=source))
+    r.send(source, a, point, extra=[ORE, price_box])
+    for _ in range(5):
+        amount, a = ore_state(r)
+        if amount == before-cost:
+            r.progress.record("ore_pending", None)
+            log("ore", before=before, cost=cost, remaining=amount)
+            return amount, a
+        if amount != before:
+            raise Stop("矿石余额异常，停止兑换")
+        time.sleep(1)
+    raise WaitExpired("未确认矿石扣减，重登后核实")
+
+
+def tune(r):
+    """Spend only the purple ore of this run. Never confirm a disposal dialog."""
+    amount, a = ore_state(r)
+    pending = r.progress.data.get("observations", {}).get("ore_pending")
+    if pending:
+        if amount not in (pending["before"], pending["before"]-pending["cost"]):
+            raise Stop("恢复时发现矿石余额不符")
+        r.progress.record("ore_pending", None)
+    for _ in range(4):
+        if not amount or r.has(a, "tune_max"):
+            break
+        if r.v.read(a, RATE, line=True) not in ("×1", "×10", "x1", "x10"):
+            raise Stop("无法确认迷宫强化倍率")
+        r.send(TUNE + " tune_rate", a, (1238, 125), extra=[RATE])
+        time.sleep(.6)
+        _, a = r.wait(TUNE)
+    if amount and not r.has(a, "tune_max"):
+        raise Stop("未切换至最大倍率")
+    if amount and r.has(a, "tune_daily"):
+        for tab, x, unit in TABS:
+            if amount < unit:
+                continue
+            if not r.has(a, tab):
+                r.nav(DAILY + " tune_max " + tab + "_btn", (x, 123),
+                      DAILY + " tune_max " + tab)
+            amount, a = ore_state(r)
+            source = DAILY + " tune_max " + tab + " tune_price tune_buy"
+            if not r.has(a, source):
+                continue  # Item sold out or unavailable in this area.
+            box = (550, 235, 109, 33)
+            cost = r.integer(a, box)
+            if cost % unit:
+                raise Stop("强化商店单价与预期不符")
+            amount, a = spend(r, source, a, (596, 218), box, amount, cost)
+    if amount:
+        if not r.has(a, "tune_art_on"):
+            r.nav(TUNE + " tune_max tune_art_btn", (76, 487), TUNE + " tune_art_on")
+        amount, a = ore_state(r)
+        source = TUNE + " tune_max tune_art_on art_physical art_attack art_insert art_ore"
+        if not r.has(a, source):
+            raise Stop("未确认物理攻击力投入，保留迷宫现场")
+        box = (1103, 231, 55, 36)
+        cost = r.integer(a, box)
+        amount, a = spend(r, source, a, (1117, 219), box, amount, cost)
+    if amount:
+        raise Stop("仍有可用矿石，拒绝丢弃")
+    r.nav(TUNE, (1150, 664), START, extra=[ORE], timeout=40)
+
+
+def choice(r, a):
+    # The vertical positions of one and two-choice events differ by 30 px.
+    for y in r.v.event_options(a):
+        roi = (608, y-22, 527, 43)
+        label = r.v.read(a, roi)
+        if label and not re.search(r"購入|消費|ジェム|支払|交換|鉱|売却", label):
+            log("maze_choice", text=label)
+            return (1090, y), [roi, (1167, y-38, 98, 88)]
+    raise Stop("未能确认迷宫事件选项")
+
+
+def travel(r):
+    if not (r.progress.effect or "").startswith("maze:"):
+        raise Stop("没有在途的探索，未操作")
+    for _ in range(75):
+        rule, a = r.wait(*ACTIVE, timeout=180)
+        if rule == TUNE:
+            tune(r)
+            return
+        if r.has(a, "score"):
+            raise Stop("识别到演习结算，禁止按迷宫操作")
+        extra = []
+        if rule in (ROUTE, PICK):
+            floor = r.v.read(a, FLOOR, line=True)
+            if not re.fullmatch(r"(?:[0-9]|10)/10", floor):
+                time.sleep(.5)
+                continue
+            extra.append(FLOOR)
+            r.progress.record("maze_floor", floor)
+            xy = (1152, 659) if rule == ROUTE else (275, 275)
+        elif rule == "event_options":
+            xy, extra = choice(r, a)
+        else:
+            xy = {GET: (1236, 43), REPORT: (1156, 664), RESULT: (1142, 679),
+                  LEAVE: (1144, 668), "event_next": (1150, 664)}[rule]
+        # All transitions below are local to a running maze. A missed legacy
+        # click can be retried only if the same underlying panel is still there.
+        for attempt in range(2):
+            r.send(rule, a, xy, extra=extra)
+            until = time.monotonic()+10
+            while time.monotonic() < until:
+                time.sleep(.3)
+                current = r.device.capture()
+                if not r.has(current, rule):
+                    break
+            else:
+                if attempt:
+                    raise WaitExpired("迷宫页面未跳转 " + rule)
+                log("navigation_retry", rule=rule)
+                continue
+            break
+    raise Stop("探索步骤达到上限")
+
+
+def enter(r, card, current):
+    effect = f"maze:{current}"
+    card.challenge(r, MAZE)
+    rule, _ = r.wait(START, "received ok", *ACTIVE, timeout=50)
+    if rule == "received ok":
+        rule, _ = r.nav(rule, (640, 649), START, timeout=40)
+    if rule == START:
+        _, a = r.nav(START, (1140, 594), FORMATION, timeout=40)
+        area = (705, 140, 157, 42)
+        if not re.fullmatch(r"エリア[0-9]+", r.v.read(a, area, line=True)):
+            raise Stop("未确认迷宫区域")
+        if r.progress.pending:
+            r.reconcile(effect, False)
+        r.send(FORMATION, a, (1161, 676), extra=[area], effect=effect)
+    elif r.progress.effect != effect:
+        raise Stop("非本次任务启动的探索，不接管")
+    travel(r)
+    r.nav(START, (48, 34), DAY, timeout=35)
+
+
+def complete(r):
+    """Claim each newly exposed daily tier and verify server credit after each run."""
+    r.circle_day()
+    for _ in range(12):
+        pending = r.progress.effect
+        if pending and pending.startswith("maze_reward_"):
+            r.claim(DAY, effect=pending)
+        card = find_card(r, DAY, MAZE)
+        if card is None:
+            if r.progress.pending:
+                raise Stop("缺少迷宫收据，未重发")
+            r.progress.record("maze_daily", "not_listed")
+            r.home(DAY)
+            return
+        current, goal = card.row.counts(MAZE)
+        if goal > 5:
+            raise Stop("出现未支持的迷宫日任务档位")
+        if r.progress.pending and r.progress.effect == f"maze:{current-1}":
+            r.reconcile(r.progress.effect, True)
+        if current == goal:
+            tag = f"maze_reward_{goal}"
+            if r.progress.done(tag):
+                raise Stop("同一档迷宫任务仍然可领取")
+            r.claim(DAY, effect=tag)
+            continue
+        if r.progress.done(f"maze:{current}"):
+            raise Stop("上次探索已确认，禁止重复出发")
+        r.progress.record("maze_before", card.row.progress)
+        enter(r, card, current)
+        receipt = find_card(r, DAY, MAZE)
+        if receipt is None or receipt.row.counts(MAZE)[0] != current+1:
+            raise Stop("社团探索进度未增加，停止重复出发")
+        r.ack(receipt.row.progress)
+    raise Stop("迷宫日任务未收敛")

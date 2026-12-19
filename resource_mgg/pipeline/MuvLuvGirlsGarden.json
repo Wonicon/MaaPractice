@@ -239,6 +239,39 @@
             "Node.Recognition.Succeeded": "MGG MAZE gohome_retry: 识别到home，点击左下"
         }
     },
+    "MGG MAZE RELIC GET": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": "ColorMatch",
+                        "roi": [1218, 25, 38, 36],
+                        "lower": [225, 225, 225],
+                        "upper": [255, 255, 255],
+                        "count": 310
+                    },
+                    {
+                        "recognition": "OCR",
+                        "roi": [462, 258, 353, 58],
+                        "only_rec": true,
+                        "expected": ["^RELIC\\s*GET$"],
+                        "threshold": 0.85
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": { "target": [1233, 40, 6, 6] }
+        },
+        "pre_delay": 0,
+        "post_delay": 550,
+        "focus": {
+            "Node.Recognition.Succeeded": "关闭 RELIC GET 后重新判断迷宫页面"
+        },
+        "next": ["MGG MAZE 前总线"]
+    },
     "MGG MAZE 前总线": {
         "pre_delay": 0,
         "post_delay": 0,
@@ -246,6 +279,7 @@
             "Node.Recognition.Succeeded": "MGG MAZE 前总线: 直接命中，等待通过"
         },
         "next": [
+            "MGG MAZE RELIC GET",
             "MGG MAZE 跳过战斗",
             "MGG MAZE Result",
             "MGG 战斗中",
@@ -416,7 +450,7 @@
             "MGG 离开"
         ]
     },
-    "MGG 继续": {
+    "MGG 继续按钮": {
         "recognition": {
             "type": "TemplateMatch",
             "param": {
@@ -428,6 +462,23 @@
                 ],
                 "template": [
                     "mgg_maze_next.png"
+                ]
+            }
+        }
+    },
+    "MGG 继续": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "MGG 继续按钮",
+                    {
+                        "recognition": "ColorMatch",
+                        "roi": [1063, 649, 181, 40],
+                        "lower": [220, 20, 100],
+                        "upper": [255, 165, 220],
+                        "count": 3500
+                    }
                 ]
             }
         },

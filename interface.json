@@ -90,8 +90,8 @@
             "name": "抹布",
             "type": "Win32",
             "win32": {
-                "class_regex": ".*",
-                "window_regex": "^マブラヴ・ガールズガーデンX$",
+                "class_regex": "^UnityWndClass$",
+                "window_regex": "^マブラヴ・ガールズガーデンX?$",
                 "screencap": "FramePool",
                 "mouse": "LegacyEvent",
                 "keyboard": "LegacyEvent"
