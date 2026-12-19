@@ -20,7 +20,7 @@
             "Change2ImportantMail"
         ]
     },
-    "CheckHome": {
+    "Rlyeh_CheckHome": {
         "recognition": {
             "type": "OCR",
             "param": {
@@ -164,7 +164,7 @@
             "Node.Recognition.Succeeded": "Login: 直接命中，等待通过"
         },
         "next": [
-            "CheckHome",
+            "Rlyeh_CheckHome",
             "[JumpBack]ErrorPopup",
             "[JumpBack]LoginConnecting...",
             "[JumpBack]TitleScreen",

@@ -704,7 +704,7 @@
             "展开跳过"
         ]
     },
-    "战斗中": {
+    "Rlyeh_战斗中": {
         "recognition": {
             "type": "TemplateMatch",
             "param": {
@@ -833,7 +833,7 @@
         },
         "next": [
             "战斗返回",
-            "[JumpBack]战斗中",
+            "[JumpBack]Rlyeh_战斗中",
             "执行祭坛战斗"
         ]
     },

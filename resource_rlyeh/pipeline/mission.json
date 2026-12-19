@@ -88,7 +88,7 @@
             "MissionLabel"
         ]
     },
-    "MissionClose": {
+    "Rlyeh_MissionClose": {
         "recognition": {
             "type": "TemplateMatch",
             "param": {
@@ -110,7 +110,7 @@
             "Node.Recognition.Succeeded": "MissionClose: 识别到close，点击右上"
         },
         "next": [
-            "MissionClose",
+            "Rlyeh_MissionClose",
             "CheckHomeAfterMail"
         ]
     },
@@ -263,7 +263,7 @@
             "Node.Recognition.Succeeded": "PriseResult: 识别到獲得報酬文字，点击目标"
         },
         "next": [
-            "MissionClose",
+            "Rlyeh_MissionClose",
             "PriseResult"
         ]
     }
