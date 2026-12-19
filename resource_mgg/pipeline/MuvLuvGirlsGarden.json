@@ -1373,7 +1373,12 @@
     },
     "演习返回首页_重试": {
         "recognition": {
-            "type": "TemplateMatch"
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "home.png"
+                ]
+            }
         },
         "action": {
             "type": "Click",
