@@ -1,0 +1,80 @@
+{
+    "BattleSimulationEntry": {
+        "next": [
+            "[JumpBack]SimClickNext",
+            "[JumpBack]SimClickAttack",
+            "[JumpBack]SimClickPrepare",
+            "[JumpBack]SimCheckEnd"
+        ]
+    },
+    "SimCheckEnd": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "expected": [
+                    "本日あと0回"
+                ]
+            }
+        },
+        "action": {
+            "type": "StopTask"
+        }
+    },
+    "SimClickAttack": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    1069,
+                    615,
+                    186,
+                    105
+                ],
+                "template": [
+                    "attack.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        }
+    },
+    "SimClickNext": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    1040,
+                    628,
+                    230,
+                    74
+                ],
+                "template": [
+                    "mgg_maze_next.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        }
+    },
+    "SimClickPrepare": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    1034,
+                    633,
+                    244,
+                    82
+                ],
+                "template": [
+                    "battle_prepare.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        }
+    }
+}

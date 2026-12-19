@@ -69,6 +69,13 @@
             "resource": [
                 "MGG"
             ]
+        },
+        {
+            "name": "MGG::战斗模拟",
+            "entry": "BattleSimulationEntry",
+            "resource": [
+                "MGG"
+            ]
         }
     ],
     "preset": [
