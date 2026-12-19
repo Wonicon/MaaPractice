@@ -1,12 +1,4 @@
 {
-    "resource": [
-        {
-            "name": "Techcronoss",
-            "path": [
-                "./resource_tech"
-            ]
-        }
-    ],
     "task": [
         {
             "name": "Tech::Login",

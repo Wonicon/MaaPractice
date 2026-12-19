@@ -1,29 +1,4 @@
 {
-    "controller": [
-        {
-            "name": "DMM Game Player",
-            "type": "Win32",
-            "win32": {
-                "class_regex": ".*",
-                "window_regex": "テクロノス|マブラヴ|邪神戦記ルルイエ少女隊X",
-                "screencap": "FramePool",
-                "mouse": "LegacyEvent",
-                "keyboard": "LegacyEvent"
-            }
-        },
-        {
-            "name": "安卓端",
-            "type": "Adb"
-        }
-    ],
-    "resource": [
-        {
-            "name": "MGG",
-            "path": [
-                "./resource_mgg"
-            ]
-        }
-    ],
     "task": [
         {
             "name": "采掘",
