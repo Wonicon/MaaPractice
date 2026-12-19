@@ -104,10 +104,32 @@
         "post_delay": 600,
         "next": [
             "login_判断首页",
+            "[JumpBack]CloseUnexpectedItemDetail",
             "click_top_right_go_home"
         ],
         "focus": {
             "Node.Recognition.Succeeded": "click_top_right_go_home: 识别到top_right_go_home_light'，点击目标"
+        }
+    },
+    "CloseUnexpectedItemDetail": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "item_detail.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    938,
+                    44,
+                    26,
+                    30
+                ]
+            }
         }
     },
     "商店入口": {
