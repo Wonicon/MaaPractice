@@ -76,6 +76,13 @@
             "resource": [
                 "MGG"
             ]
+        },
+        {
+            "name": "MGG::推进剧情",
+            "entry": "MGG_Story_in",
+            "resource": [
+                "MGG"
+            ]
         }
     ],
     "preset": [

@@ -1,22 +1,22 @@
 {
-    "in": {
+    "MGG_Story_in": {
         "pre_delay": 0,
         "post_delay": 0,
         "timeout": 200000,
         "next": [
-            "[JumpBack]播放剧情",
-            "[JumpBack]播放剧情_已快进",
-            "[JumpBack]播放剧情_快进",
-            "[JumpBack]播放剧情报酬_ok",
-            "[JumpBack]剧情任务开始",
-            "[JumpBack]剧情下一个",
-            "[JumpBack]播放剧情_展开工具",
+            "[JumpBack]MGG_Story_播放剧情",
+            "[JumpBack]MGG_Story_播放剧情_已快进",
+            "[JumpBack]MGG_Story_播放剧情_快进",
+            "[JumpBack]MGG_Story_播放剧情报酬_ok",
+            "[JumpBack]MGG_Story_剧情任务开始",
+            "[JumpBack]MGG_Story_剧情下一个",
+            "[JumpBack]MGG_Story_播放剧情_展开工具",
             "[JumpBack]ClickNextUnclearQuest",
             "[JumpBack]ClickPrevUnlockedQuest",
             "[JumpBack]exercise_skip_battle"
         ]
     },
-    "剧情下一个": {
+    "MGG_Story_剧情下一个": {
         "recognition": {
             "type": "OCR",
             "param": {
@@ -29,7 +29,7 @@
             "type": "Click"
         }
     },
-    "剧情任务开始": {
+    "MGG_Story_剧情任务开始": {
         "recognition": {
             "type": "OCR",
             "param": {
@@ -44,7 +44,7 @@
             "type": "Click"
         }
     },
-    "播放剧情": {
+    "MGG_Story_播放剧情": {
         "recognition": {
             "type": "OCR",
             "param": {
@@ -59,7 +59,7 @@
             "type": "Click"
         }
     },
-    "播放剧情_展开工具": {
+    "MGG_Story_播放剧情_展开工具": {
         "recognition": {
             "type": "TemplateMatch",
             "param": {
@@ -79,7 +79,7 @@
             "type": "Click"
         }
     },
-    "播放剧情_已快进": {
+    "MGG_Story_播放剧情_已快进": {
         "recognition": {
             "type": "ColorMatch",
             "param": {
@@ -107,7 +107,7 @@
         },
         "post_delay": 1000
     },
-    "播放剧情_快进": {
+    "MGG_Story_播放剧情_快进": {
         "recognition": {
             "type": "TemplateMatch",
             "param": {
@@ -127,7 +127,7 @@
         },
         "post_delay": 4000
     },
-    "播放剧情报酬_ok": {
+    "MGG_Story_播放剧情报酬_ok": {
         "recognition": {
             "type": "TemplateMatch",
             "param": {
