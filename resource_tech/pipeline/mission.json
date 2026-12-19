@@ -1,5 +1,14 @@
 {
     "E日常任务": {
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "Tech_MissionEntry"
+        ]
+    },
+    "Tech_MissionEntry": {
         "recognition": {
             "type": "TemplateMatch",
             "param": {
@@ -15,8 +24,10 @@
         },
         "post_delay": 500,
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "MissionDailyAcceptAll",
-            "E日常任务",
+            "Tech_MissionEntry",
             "MissionClickWeekly"
         ],
         "focus": {
@@ -39,6 +50,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "MissionWeeklyAcceptAll",
             "MissionClickWeekly",
             "Tech_MissionClose"
@@ -61,6 +74,8 @@
         },
         "post_delay": 1000,
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "确认home",
             "Tech_MissionClose"
         ],
@@ -86,6 +101,8 @@
         },
         "post_delay": 1000,
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "MissionDailyRewardsOK",
             "MissionDailyAcceptAll"
         ],
@@ -106,6 +123,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "MissionClickWeekly",
             "MissionDailyRewardsOK"
         ],
@@ -131,6 +150,8 @@
         },
         "post_delay": 1000,
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "MissionWeeklyRewardsOK",
             "MissionWeeklyAcceptAll"
         ],
@@ -151,6 +172,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "Tech_MissionClose",
             "MissionWeeklyRewardsOK"
         ],

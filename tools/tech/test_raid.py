@@ -1,0 +1,76 @@
+"""No input. Exercise the two raid submissions and process-change recovery."""
+from tempfile import TemporaryDirectory
+from unittest import TestCase, main, skipUnless
+from unittest.mock import Mock, patch
+
+import cv2
+
+from progress import Progress
+import raid
+from tech_runtime import OUT, Stop
+from tech_tasks import Daily
+
+
+class OneRaid(TestCase):
+    def setUp(self):
+        self.r = Mock()
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.p = self.r.progress = Progress(tmp.name, steps=("raid",))
+        self.p.start(["raid"])
+        self.r.device.target.created = "first"
+        self.r.ack.side_effect = lambda result: self.p.resolve(self.p.effect, result)
+        self.r.wait.return_value = (raid.SELECTED, None)
+        self.enterContext(patch("raid.time.sleep"))
+        self.enterContext(patch("raid.log"))
+
+    def test_no_higher_cost_or_wrong_tier(self):
+        for wrong in ("120,000", "20", "4"):
+            self.r.read.side_effect = ["85,000" if wrong.isdigit() else wrong,
+                                       wrong if wrong.isdigit() else "3", "挑戦", "461"]
+            with self.assertRaises(Stop):
+                raid.challenge(self.r)
+        self.r.send.assert_not_called()
+        self.assertFalse(self.p.pending)
+
+    def test_low_ticket_balance(self):
+        self.r.read.side_effect = ["85,000", "3", "挑戦", "2"]*2
+        self.assertFalse(raid.challenge(self.r))
+        self.r.send.assert_not_called()
+
+    def test_match_only_once(self):
+        self.p.record("raid", dict(before=461, cost=3, power=85000))
+        self.p.mark(raid.SELECTED, "raid", "first")
+        self.r.read.side_effect = ["85,000", "クイック", "マッチ"]
+        raid.quick_match(self.r)
+        with self.assertRaises(Stop):
+            raid.quick_match(self.r)
+        with self.assertRaises(Stop):
+            raid.challenge(self.r)
+        self.r.send.assert_called_once()
+
+    def test_resume_after_disconnect_never_rematches(self):
+        for count in (458, 461, 457):
+            self.p.start(["raid"])
+            self.p.record("raid", dict(before=461, cost=3, power=85000, matching=True))
+            self.p.mark(raid.SELECTED, "raid", "old")
+            self.r.read.return_value = str(count)
+            raid.raid(self.r)
+            self.assertTrue(self.p.done("raid"))
+            self.assertEqual(self.p.data["verified"]["raid"]["result"],
+                             "debit only" if count == 458 else "unconfirmed")
+        self.r.send.assert_not_called()
+
+    @skipUnless((OUT/"raid85.png").exists(), "local raid frames unavailable")
+    def test_live_screens(self):
+        r = Daily.__new__(Daily)
+        for name, rule in [("raid85", raid.SELECTED), ("raid_flower", raid.LIST+" tier85"),
+                           ("raid_challenge", raid.PREP)]:
+            a = cv2.imread(str(OUT/(name+".png")))
+            self.assertTrue(r.has(a, rule))
+            self.assertEqual(r.has(a, raid.SELECTED), name == "raid85")
+            self.assertFalse(r.has(a, "result_home rematch"))
+
+
+if __name__ == "__main__":
+    main()

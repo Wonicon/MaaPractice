@@ -1,0 +1,73 @@
+"""Fast page anchors + MaaFW OCR on the same immutable raw frame."""
+import json
+from pathlib import Path
+
+import cv2
+import numpy as np
+from maa.pipeline import JOCR
+from maa.resource import Resource
+from maa.tasker import Tasker
+
+from device import ROOT, check_job
+
+
+def crop(image, rect):
+    x, y, w, h = rect
+    return image[y:y+h, x:x+w]
+
+
+def fingerprint(image, rect):
+    patch = crop(image, rect)
+    gray = cv2.cvtColor(patch, cv2.COLOR_BGR2GRAY)
+    small = cv2.resize(gray, (17, 8), interpolation=cv2.INTER_AREA).astype(int)
+    bits = np.packbits(np.diff(small, axis=1) > 5).tobytes().hex()
+    return bits, [round(c) for c in cv2.mean(patch)[:3]]
+
+
+class Vision:
+    def __init__(self, device):
+        self.anchors = json.loads(Path(__file__).with_name("anchors.json").read_text("utf8"))
+        r = Resource()
+        r.use_cpu()
+        for bundle in ("resource", "resource_mgg"):
+            check_job(r.post_bundle(ROOT / bundle))
+        self.tasker = Tasker()
+        if not self.tasker.bind(r, device.ctrl):
+            raise RuntimeError("无法绑定 MGG 资源")
+        self.logo = cv2.imread(str(ROOT / "resource_mgg/image/title.png"), 0)
+        self.select = cv2.imread(str(ROOT / "resource_mgg/image/template_1776268582714.png"))
+
+    def event_options(self, image):
+        """Locate the right edge of each selectable maze option as the box moves."""
+        rect = (1152, 232, 128, 425)
+        scores = cv2.matchTemplate(crop(image, rect), self.select, cv2.TM_CCOEFF_NORMED)
+        peaks = scores.max(axis=1)
+        positions = []
+        for y in np.flatnonzero(peaks >= .93):
+            if positions and y-positions[-1] < 45:
+                if peaks[y] > peaks[positions[-1]]:
+                    positions[-1] = y
+            else:
+                positions.append(y)
+        return [int(y)+rect[1]+38 for y in positions]
+
+    def match(self, image, name):
+        if name == "event_options":
+            return bool(self.event_options(image))
+        if name == "title":
+            gray = cv2.cvtColor(image[:145, :535], cv2.COLOR_BGR2GRAY)
+            return cv2.minMaxLoc(cv2.matchTemplate(gray, self.logo, 5))[1] > .74
+        rect, bits, colors = self.anchors[name]
+        actual, avg = fingerprint(image, rect)
+        return (max(abs(a-b) for a, b in zip(avg, colors)) <= 14 and
+                (int(actual, 16) ^ int(bits, 16)).bit_count() <= 12)
+
+    def read(self, image, roi, *, line=False):
+        job = self.tasker.post_recognition("OCR", JOCR(roi=roi, only_rec=line), image)
+        try:
+            detail = check_job(job).get()
+            results = detail.nodes[0].recognition.all_results
+            return "".join(item.text for item in results if item.score >= .83).replace(" ", "")
+        finally:
+            if job.done:
+                self.tasker.clear_cache()

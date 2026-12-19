@@ -67,28 +67,25 @@
     "preset": [
         {
             "name": "Techcronoss",
-            "description": "默认任务列表",
+            "description": "单轮日常。无尽团本、剧情、活动需手动选择。自动启动与断线续跑请用 Tech.cmd daily --launch。",
             "task": [
                 {
                     "name": "Tech::Login"
                 },
                 {
-                    "name": "Tech::远征收菜"
+                    "name": "Tech::免费石头"
                 },
                 {
                     "name": "Tech::领票强化"
                 },
                 {
-                    "name": "Tech::免费石头"
-                },
-                {
                     "name": "Tech::团本"
                 },
                 {
-                    "name": "Tech::日常任务"
+                    "name": "Tech::远征收菜"
                 },
                 {
-                    "name": "Tech::无尽团本"
+                    "name": "Tech::日常任务"
                 }
             ]
         }

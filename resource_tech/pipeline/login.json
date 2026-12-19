@@ -23,29 +23,133 @@
             "Node.Recognition.Succeeded": "CheckStartScreen: 识别到criware，点击中央"
         }
     },
-    "CloseFlashSale": {
+    "Tech_SaleTapClose": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "tech_sale_tap_close.png"
+                ],
+                "roi": [
+                    529,
+                    654,
+                    224,
+                    45
+                ],
+                "threshold": [
+                    0.9
+                ]
+            }
+        }
+    },
+    "Tech_SaleTitle": {
         "recognition": {
             "type": "TemplateMatch",
             "param": {
                 "template": [
                     "flash_sale.png"
                 ],
+                "roi": [
+                    490,
+                    60,
+                    785,
+                    190
+                ],
+                "threshold": [
+                    0.8
+                ],
                 "green_mask": true
+            }
+        }
+    },
+    "CloseFlashSale": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "Tech_SaleTapClose",
+                    "Tech_SaleTitle"
+                ]
             }
         },
         "action": {
             "type": "Click",
             "param": {
                 "target": [
-                    570,
-                    667,
-                    160,
-                    17
+                    640,
+                    676,
+                    1,
+                    1
                 ]
             }
         },
+        "post_delay": 1000,
         "focus": {
-            "Node.Recognition.Succeeded": "CloseFlashSale: 识别到flash_sale，点击下方"
+            "Node.Recognition.Succeeded": "CloseFlashSale: 确认 FLASH SALE 和 TAP TO CLOSE，点击底部关闭"
+        }
+    },
+    "Tech_PlayerRank": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "tech_player_rank.png"
+                ],
+                "roi": [
+                    331,
+                    448,
+                    203,
+                    58
+                ],
+                "threshold": [
+                    0.9
+                ]
+            }
+        }
+    },
+    "Tech_RankTitle": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "tech_rank_up.png"
+                ],
+                "roi": [
+                    362,
+                    247,
+                    557,
+                    118
+                ],
+                "threshold": [
+                    0.84
+                ]
+            }
+        }
+    },
+    "CloseRankUp": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "Tech_PlayerRank",
+                    "Tech_RankTitle"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    600,
+                    646,
+                    1,
+                    1
+                ]
+            }
+        },
+        "post_delay": 1000,
+        "focus": {
+            "Node.Recognition.Succeeded": "CloseRankUp: 确认 RANK UP 和玩家等级，点击底部继续"
         }
     },
     "CloseLoginBonusPanel": {
@@ -110,6 +214,8 @@
             "Node.Recognition.Succeeded": "ConfirmHome: 识别到home_sign，等待通过"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "ConfirmHomeDelay"
         ]
     },
@@ -220,6 +326,8 @@
             "Node.Recognition.Succeeded": "LoginCloseUpdateNews_副本5: 识别到组合目标(And)，等待通过"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "LoginCloseUpdateNews"
         ]
     },
@@ -262,6 +370,8 @@
             "Node.Recognition.Succeeded": "LoginNextUpdateNewsCheck: 识别到组合目标(And)，等待通过"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "LoginNextUpdateNews"
         ]
     },
@@ -325,6 +435,8 @@
             "Node.Recognition.Succeeded": "LoginUpdateNews: 识别到login_update_news，点击下方"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "[JumpBack]LoginNextUpdateNewsCheck",
             "LoginCloseUpdateNews_副本5"
         ]
@@ -336,11 +448,12 @@
             "Node.Recognition.Succeeded": "StartLogin: 直接命中，等待通过"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "[JumpBack]CheckStartScreen",
             "[JumpBack]CloseLoginBonusReward",
             "[JumpBack]LoginUpdateNews",
             "[JumpBack]CloseLoginBonusPanel",
-            "[JumpBack]CloseFlashSale",
             "[JumpBack]ConfirmHome",
             "ConfirmHomeStop",
             "[JumpBack]关闭通知弹窗",

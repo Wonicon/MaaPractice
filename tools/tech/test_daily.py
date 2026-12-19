@@ -1,0 +1,126 @@
+"""Replay the actual December screens. A simulated controller accepts only listed clicks."""
+from contextlib import nullcontext
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest import TestCase, main, skipUnless
+from unittest.mock import Mock, patch
+
+import cv2
+from maa.define import LoggingLevelEnum
+from maa.tasker import Tasker
+
+from device import check_job
+from progress import Progress
+from replay import Replay
+import tech_runtime as rt
+from tech_tasks import Daily
+
+
+@skipUnless((rt.OUT/"week_after.png").is_file(), "local daily run unavailable")
+class DailyReplay(TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(tmp.cleanup)
+        Tasker.set_log_dir(tmp.name)
+        Tasker.set_stdout_level(LoggingLevelEnum.Error)
+        self.p = Progress(tmp.name, steps=rt.STEPS)
+        self.ctrl = Replay()
+        self.ctrl.before = self.ctrl.after = self.image("login4")
+        check_job(self.ctrl.post_connection())
+        d = SimpleNamespace(ctrl=self.ctrl, target=SimpleNamespace(created="session"),
+                            h=1, capture=self.capture, guard=Mock())
+        self.r = Daily(d, self.p)
+        self.enterContext(patch.object(rt, "check_cancel"))
+        self.enterContext(patch.object(rt, "log"))
+        self.enterContext(patch("stone.log"))
+        self.enterContext(patch("raid.log"))
+        self.enterContext(patch("tech_tasks.log"))
+        self.enterContext(patch.object(rt, "gui"))
+        rt.gui.GetClientRect.return_value = (0, 0, *rt.SIZE)
+        self.enterContext(patch.object(rt, "legacy_input",
+                                      side_effect=lambda *a, **kw: nullcontext(Mock(submitted=False))))
+        self.enterContext(patch.object(rt.time, "sleep"))
+        self.enterContext(patch.object(self.ctrl, "post_click", side_effect=self.click))
+        self.enterContext(patch.dict(rt.os.environ, TECH_TRACE="0"))
+
+    def image(self, name):
+        a = cv2.imread(str(rt.OUT / (name+".png")))
+        self.assertIsNotNone(a, name)
+        return a
+
+    def capture(self):
+        self.frames += 1
+        self.assertLess(self.frames, 16, f"Stuck on {self.name}")
+        return self.a
+
+    def advance(self):
+        self.name, self.xy = next(self.timeline)
+        self.a = self.image(self.name)
+        self.frames = 0
+
+    def click(self, x, y):
+        self.assertEqual((x, y), self.xy, self.name)
+        self.advance()
+        return SimpleNamespace(done=True, succeeded=True)
+
+    def play(self, step, events, *, new=True):
+        if new:
+            self.p.start([step])
+        self.timeline = iter(events)
+        self.advance()
+        self.r.lobby()
+        getattr(self.r, step)()
+        self.r.wait("home")
+        self.assertIsNone(self.xy)
+        self.assertIsNone(self.p.effect)
+        self.p.finish()
+
+    def test_lobby_shop(self):
+        self.play("stone", [
+            ("title", (640, 551)), ("login3", (640, 676)), ("login4", (1095, 667)),
+            ("shop_top", (292, 466)), ("goods", (145, 328)), ("goods_daily", (1222, 103)),
+            ("shop_top", (172, 665)), ("login4", None)])
+        self.assertIn("skipped", self.p.data["completed"][0]["observations"]["free_stone"])
+
+    def test_raid_disconnect_then_recover(self):
+        self.p.start(["raid"])
+        with self.assertRaises(rt.WaitExpired):
+            self.play("raid", [
+                ("login4", (724, 668)), ("trace_raid_icon_quest_back", (1158, 54)),
+                ("raid_flower", (216, 381)), ("raid85", (1157, 571)),
+                ("raid_challenge", (1179, 622)), ("result2", None)], new=False)
+        self.assertEqual(self.p.effect, "raid")
+        self.r.device.target.created = "new_session"
+        self.play("raid", [
+            ("login4", (724, 668)), ("trace_raid_icon_quest_back", (1158, 54)),
+            ("trace_raid_ticket_raid_house_raid_challenge", (138, 648)), ("login4", None)], new=False)
+        self.assertEqual(self.p.data["completed"][0]["verified"]["raid"]["after"], 458)
+
+    def test_expedition(self):
+        self.play("expedition", [
+            ("trace_home_town_btn", (372, 666)), ("trace_town_exp_btn", (938, 85)),
+            ("exp_screen", (1149, 668)), ("trace_exp_reward_loot_ok", (640, 526)),
+            ("trace_again_dispatch", (748, 566)), ("trace_slot1_exp_home", (139, 658)),
+            ("login4", None)])
+
+    def test_expedition_in_progress(self):
+        self.play("expedition", [
+            ("trace_home_town_btn", (372, 666)), ("trace_town_exp_btn", (938, 85)),
+            ("trace_slot1_exp_home", (139, 658)), ("login4", None)])
+
+    def test_daily_weekly(self):
+        self.play("mission", [
+            ("trace_home_mission_btn", (812, 561)), ("mission_day", (1036, 637)),
+            ("day_receipt", (638, 526)), ("day_after", (259, 206)),
+            ("mission_week", (1036, 637)), ("week_receipt", (638, 526)),
+            ("week_after", (1099, 57)), ("login4", None)])
+        self.assertEqual(set(self.p.data["completed"][0]["verified"]), {"daily", "weekly"})
+
+    def test_both_claims_disabled(self):
+        self.play("mission", [
+            ("trace_home_mission_btn", (812, 561)), ("day_after", (259, 206)),
+            ("week_after", (1099, 57)), ("login4", None)])
+
+
+if __name__ == "__main__":
+    main()

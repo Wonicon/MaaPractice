@@ -1,6 +1,8 @@
 {
     "EndlessRaid": {
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "[JumpBack]RaidRoomWait",
             "[JumpBack]RaidBattleWait",
             "[JumpBack]RaidBattleAgain"
@@ -11,45 +13,12 @@
     },
     "E团本": {
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "RaidClickQuest"
         ],
         "focus": {
             "Node.Recognition.Succeeded": "E团本: 直接命中，等待通过"
-        }
-    },
-    "RaidAddCost": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "roi": [
-                    1106,
-                    603,
-                    101,
-                    63
-                ],
-                "template": [
-                    "raid_cost_20.png"
-                ],
-                "threshold": [
-                    0.95
-                ]
-            }
-        },
-        "inverse": true,
-        "pre_delay": 0,
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    1224,
-                    624,
-                    24,
-                    21
-                ]
-            }
-        },
-        "focus": {
-            "Node.Recognition.Succeeded": "RaidAddCost: 识别到raid_cost_20，点击右下"
         }
     },
     "RaidBattleAgain": {
@@ -95,150 +64,6 @@
             "Node.Recognition.Succeeded": "RaidBattleWait: 识别到raid_battle_stamp，等待通过"
         }
     },
-    "RaidClickChallenge": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "template": [
-                    "raid_challenge.png"
-                ]
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "post_delay": 500,
-        "next": [
-            "RaidClickMatch",
-            "RaidClickChallenge"
-        ],
-        "focus": {
-            "Node.Recognition.Succeeded": "RaidClickChallenge: 识别到raid_challenge，点击目标"
-        }
-    },
-    "RaidClickElement": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "roi": [
-                    1,
-                    54,
-                    536,
-                    106
-                ],
-                "template": [
-                    "element_flower.png",
-                    "element_snow.png",
-                    "element_moon.png",
-                    "element_sun.png"
-                ],
-                "threshold": [
-                    0.9
-                ],
-                "order_by": "Random"
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "next": [
-            "RaidSelectRecomend12000",
-            "RaidClickElement"
-        ],
-        "focus": {
-            "Node.Recognition.Succeeded": "RaidClickElement: 识别到element_flower，点击左上"
-        }
-    },
-    "RaidClickMatch": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "template": [
-                    "raid_match.png"
-                ],
-                "threshold": [
-                    0.85
-                ]
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "post_delay": 500,
-        "next": [
-            "[JumpBack]RaidRoomWait",
-            "[JumpBack]RaidBattleWait",
-            "RaidGoHome",
-            "RaidClickMatch"
-        ],
-        "focus": {
-            "Node.Recognition.Succeeded": "RaidClickMatch: 识别到raid_match，点击目标"
-        }
-    },
-    "RaidClickQuest": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "template": [
-                    "tech_quest.png"
-                ]
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "next": [
-            "RaidClickRaid",
-            "RaidClickQuest"
-        ],
-        "focus": {
-            "Node.Recognition.Succeeded": "RaidClickQuest: 识别到tech_quest，点击目标"
-        }
-    },
-    "RaidClickRaid": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "template": [
-                    "quest_raid.png"
-                ]
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "next": [
-            "RaidClickElement",
-            "RaidClickRaid"
-        ],
-        "focus": {
-            "Node.Recognition.Succeeded": "RaidClickRaid: 识别到quest_raid，点击目标"
-        }
-    },
-    "RaidGoHome": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "template": [
-                    "raid_go_home.png"
-                ],
-                "threshold": [
-                    0.85
-                ]
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "post_delay": 1000,
-        "next": [
-            "确认home",
-            "RaidGoHome"
-        ],
-        "focus": {
-            "Node.Recognition.Succeeded": "RaidGoHome: 识别到raid_go_home，点击目标"
-        }
-    },
     "RaidRoomWait": {
         "recognition": {
             "type": "TemplateMatch",
@@ -256,34 +81,644 @@
             "Node.Recognition.Succeeded": "RaidRoomWait: 识别到raid_room_stamp，等待通过"
         }
     },
-    "RaidSelectRecomend12000": {
+    "RaidClickQuest": {
         "recognition": {
             "type": "TemplateMatch",
             "param": {
-                "roi": [
-                    9,
-                    152,
-                    303,
-                    539
-                ],
                 "template": [
-                    "raid34300.png"
+                    "tech_quest.png"
+                ],
+                "roi": [
+                    624,
+                    619,
+                    230,
+                    99
                 ],
                 "threshold": [
-                    0.9
+                    0.84
                 ]
             }
         },
+        "max_hit": 2,
         "action": {
-            "type": "Click"
+            "type": "Click",
+            "param": {
+                "target": [
+                    724,
+                    668,
+                    1,
+                    1
+                ]
+            }
         },
+        "post_delay": 900,
         "next": [
-            "[JumpBack]RaidAddCost",
-            "RaidClickChallenge",
-            "RaidSelectRecomend12000"
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "RaidClickRaid",
+            "RaidClickQuest"
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "RaidSelectRecomend12000: 识别到raid_recomend_12000，点击左下"
+            "Node.Recognition.Succeeded": "团本进入任务页"
+        }
+    },
+    "RaidClickRaid": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "quest_raid.png"
+                ],
+                "roi": [
+                    1040,
+                    5,
+                    240,
+                    107
+                ],
+                "threshold": [
+                    0.76
+                ]
+            }
+        },
+        "max_hit": 2,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    1158,
+                    54,
+                    1,
+                    1
+                ]
+            }
+        },
+        "post_delay": 1200,
+        "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "RaidConfirm85000",
+            "RaidLowTicketsHome",
+            "RaidSelect85000",
+            "RaidClickElement",
+            "RaidClickRaid"
+        ],
+        "focus": {
+            "Node.Recognition.Succeeded": "进入团本，优先当前属性的推荐战力 85,000 档"
+        }
+    },
+    "RaidChallengeButton": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "raid_challenge.png"
+                ],
+                "roi": [
+                    1083,
+                    522,
+                    148,
+                    114
+                ],
+                "threshold": [
+                    0.93
+                ]
+            }
+        }
+    },
+    "RaidFlower": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "element_flower.png"
+                ],
+                "roi": [
+                    118,
+                    76,
+                    66,
+                    67
+                ],
+                "threshold": [
+                    0.92
+                ]
+            }
+        }
+    },
+    "RaidClickElement": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "RaidChallengeButton",
+                    "RaidFlower"
+                ]
+            }
+        },
+        "max_hit": 1,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    150,
+                    107,
+                    1,
+                    1
+                ]
+            }
+        },
+        "post_delay": 900,
+        "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "RaidConfirm85000",
+            "RaidLowTicketsHome",
+            "RaidSelect85000"
+        ],
+        "focus": {
+            "Node.Recognition.Succeeded": "未找到可选的 85,000 档，切到花属性查找一次"
+        }
+    },
+    "RaidTier85000": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "tech_raid_power_85000.png"
+                ],
+                "roi": [
+                    164,
+                    362,
+                    122,
+                    36
+                ],
+                "threshold": [
+                    0.96
+                ]
+            }
+        }
+    },
+    "RaidUnlockedRow": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    144,
+                    374,
+                    45,
+                    13
+                ],
+                "method": 4,
+                "lower": [
+                    [
+                        238,
+                        238,
+                        238
+                    ]
+                ],
+                "upper": [
+                    [
+                        255,
+                        255,
+                        255
+                    ]
+                ],
+                "count": 470
+            }
+        }
+    },
+    "RaidSelect85000": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "RaidTier85000",
+                    "RaidUnlockedRow",
+                    "RaidChallengeButton"
+                ]
+            }
+        },
+        "max_hit": 1,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    216,
+                    381,
+                    1,
+                    1
+                ]
+            }
+        },
+        "post_delay": 900,
+        "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "RaidConfirm85000",
+            "RaidLowTicketsHome"
+        ],
+        "focus": {
+            "Node.Recognition.Succeeded": "选择已解锁的推荐战力 85,000 档"
+        }
+    },
+    "RaidSelectedRow": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    55,
+                    293,
+                    390,
+                    8
+                ],
+                "method": 4,
+                "lower": [
+                    [
+                        245,
+                        15,
+                        180
+                    ]
+                ],
+                "upper": [
+                    [
+                        255,
+                        85,
+                        225
+                    ]
+                ],
+                "count": 530
+            }
+        }
+    },
+    "RaidSelectedPower": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    925,
+                    162,
+                    95,
+                    33
+                ],
+                "only_rec": true,
+                "expected": [
+                    "^85,000$"
+                ],
+                "threshold": 0.9
+            }
+        }
+    },
+    "RaidThreeTicketCost": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "tech_raid_cost_3.png"
+                ],
+                "roi": [
+                    1119,
+                    628,
+                    75,
+                    31
+                ],
+                "threshold": [
+                    0.96
+                ]
+            }
+        }
+    },
+    "RaidCostText": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1123,
+                    628,
+                    67,
+                    32
+                ],
+                "only_rec": true,
+                "expected": [
+                    "^3$"
+                ],
+                "threshold": 0.9
+            }
+        }
+    },
+    "RaidEnoughTickets": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    "RaidTicketBalance",
+                    "RaidSingleDigitBalance"
+                ]
+            }
+        }
+    },
+    "RaidTicketBalance": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    940,
+                    17,
+                    80,
+                    32
+                ],
+                "only_rec": true,
+                "expected": [
+                    "^([3-9]|[1-9][0-9]{1,4}|[1-9][0-9]?,[0-9]{3})$"
+                ],
+                "threshold": 0.9
+            }
+        }
+    },
+    "RaidSingleDigitBalance": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    967,
+                    17,
+                    32,
+                    32
+                ],
+                "only_rec": true,
+                "expected": [
+                    "^[3-9]$"
+                ],
+                "threshold": 0.93
+            }
+        }
+    },
+    "RaidInsufficientTickets": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    969,
+                    17,
+                    28,
+                    32
+                ],
+                "only_rec": true,
+                "expected": [
+                    "^[0-2]$"
+                ],
+                "threshold": 0.8
+            }
+        }
+    },
+    "RaidHomeIcon": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "raid_go_home.png"
+                ],
+                "roi": [
+                    93,
+                    596,
+                    100,
+                    106
+                ],
+                "threshold": [
+                    0.8
+                ]
+            }
+        }
+    },
+    "RaidLowTicketsHome": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "RaidChallengeButton",
+                    "RaidHomeIcon",
+                    "RaidInsufficientTickets"
+                ]
+            }
+        },
+        "max_hit": 1,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    138,
+                    647,
+                    1,
+                    1
+                ]
+            }
+        },
+        "post_delay": 900,
+        "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "确认home"
+        ],
+        "focus": {
+            "Node.Recognition.Succeeded": "团本入场券不足 3 张，直接回主页"
+        }
+    },
+    "RaidConfirm85000": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "RaidSelectedRow",
+                    "RaidTier85000",
+                    "RaidChallengeButton",
+                    "RaidThreeTicketCost",
+                    "RaidSelectedPower",
+                    "RaidCostText",
+                    "RaidEnoughTickets"
+                ]
+            }
+        },
+        "post_delay": 350,
+        "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "RaidClickChallenge",
+            "RaidLowTicketsHome"
+        ],
+        "focus": {
+            "Node.Recognition.Succeeded": "已选中 85,000 档，核对默认 3 张入场券及余票"
+        }
+    },
+    "RaidClickChallenge": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "RaidConfirm85000"
+                ]
+            }
+        },
+        "max_hit": 1,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    1157,
+                    571,
+                    1,
+                    1
+                ]
+            }
+        },
+        "post_delay": 900,
+        "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "RaidClickMatch"
+        ],
+        "focus": {
+            "Node.Recognition.Succeeded": "再次核对 85,000 档和 3 张票，仅点击一次挑战"
+        }
+    },
+    "RaidQuickButton": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "tech_raid_quick_match.png"
+                ],
+                "roi": [
+                    1091,
+                    566,
+                    186,
+                    118
+                ],
+                "threshold": [
+                    0.92
+                ]
+            }
+        }
+    },
+    "RaidQuickEnabled": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    1157,
+                    568,
+                    44,
+                    20
+                ],
+                "method": 4,
+                "lower": [
+                    [
+                        178,
+                        120,
+                        239
+                    ]
+                ],
+                "upper": [
+                    [
+                        224,
+                        205,
+                        255
+                    ]
+                ],
+                "count": 600
+            }
+        }
+    },
+    "RaidPrepPower": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1120,
+                    222,
+                    99,
+                    34
+                ],
+                "only_rec": true,
+                "expected": [
+                    "^85,000$"
+                ],
+                "threshold": 0.9
+            }
+        }
+    },
+    "RaidClickMatch": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "RaidQuickButton",
+                    "RaidQuickEnabled",
+                    "RaidPrepPower"
+                ]
+            }
+        },
+        "max_hit": 1,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    1179,
+                    622,
+                    1,
+                    1
+                ]
+            }
+        },
+        "post_delay": 1200,
+        "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "[JumpBack]RaidRoomWait",
+            "[JumpBack]RaidBattleWait",
+            "RaidGoHome"
+        ],
+        "focus": {
+            "Node.Recognition.Succeeded": "确认准备页推荐战力 85,000 和快速匹配，单场不再战"
+        },
+        "timeout": 240000
+    },
+    "RaidGoHome": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "raid_go_home.png"
+                ],
+                "roi": [
+                    93,
+                    596,
+                    100,
+                    106
+                ],
+                "threshold": [
+                    0.85
+                ]
+            }
+        },
+        "max_hit": 2,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    142,
+                    640,
+                    1,
+                    1
+                ]
+            }
+        },
+        "post_delay": 1000,
+        "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "确认home",
+            "RaidGoHome"
+        ],
+        "focus": {
+            "Node.Recognition.Succeeded": "结算后回主页"
         }
     }
 }

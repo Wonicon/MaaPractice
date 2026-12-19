@@ -1,5 +1,14 @@
 {
     "TaskClickNextQuest": {
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "Tech_NextQuest"
+        ]
+    },
+    "Tech_NextQuest": {
         "recognition": {
             "type": "OCR",
             "param": {
@@ -20,8 +29,10 @@
             }
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "Click出击",
-            "TaskClickNextQuest"
+            "Tech_NextQuest"
         ]
     },
     "Click出击": {
@@ -37,6 +48,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "ClickEventSkip",
             "[JumpBack]InBattle",
             "FinishBattle",
@@ -56,6 +69,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "ConfirmEventSkip",
             "ClickEventSkip"
         ]
@@ -79,6 +94,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "[JumpBack]InBattle",
             "FinishBattle",
             "ConfirmEventSkip"
@@ -109,7 +126,9 @@
             "type": "Click"
         },
         "next": [
-            "TaskClickNextQuest",
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "Tech_NextQuest",
             "Click出击"
         ]
     }

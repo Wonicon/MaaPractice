@@ -1,5 +1,14 @@
 {
     "Entry_freeStone": {
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "Tech_FreeStoneHome"
+        ]
+    },
+    "Tech_FreeStoneHome": {
         "recognition": {
             "type": "TemplateMatch",
             "param": {
@@ -9,6 +18,8 @@
             }
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "FS01 点商店"
         ],
         "focus": {
@@ -43,6 +54,8 @@
         },
         "post_delay": 500,
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "FS 返回主页",
             "FS 关闭窗口"
         ],
@@ -94,6 +107,8 @@
         },
         "post_delay": 500,
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "FS 结束任务",
             "FS 返回主页"
         ],
@@ -114,6 +129,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "FS02 点商品",
             "FS01 点商店"
         ],
@@ -134,6 +151,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "FS03 点石头",
             "FS02 点商品",
             "FreeStoneNotFound"
@@ -163,6 +182,8 @@
             }
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "FS04 买",
             "FS03 点石头"
         ],
@@ -183,6 +204,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "FS05 OK",
             "FS04 买"
         ],
@@ -203,6 +226,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "FS 关闭窗口",
             "FS05 OK"
         ],
@@ -215,6 +240,8 @@
             "Node.Recognition.Succeeded": "没有找到免费石头"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "FS 关闭窗口"
         ]
     },
@@ -224,6 +251,15 @@
             "param": {
                 "template": [
                     "tech_quest_ticket_not_enough.png"
+                ],
+                "roi": [
+                    311,
+                    160,
+                    607,
+                    286
+                ],
+                "threshold": [
+                    0.8
                 ]
             }
         },
@@ -231,14 +267,16 @@
             "type": "Click",
             "param": {
                 "target": [
-                    558,
-                    474,
-                    157,
-                    38
+                    640,
+                    493,
+                    1,
+                    1
                 ]
             }
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "取消出击窗口",
             "入场券不足"
         ],
@@ -259,6 +297,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "点击任务",
             "关闭领票"
         ],
@@ -272,6 +312,15 @@
             "param": {
                 "template": [
                     "tech_quest_prepare.png"
+                ],
+                "roi": [
+                    1117,
+                    566,
+                    134,
+                    97
+                ],
+                "threshold": [
+                    0.74
                 ]
             }
         },
@@ -279,14 +328,16 @@
             "type": "Click",
             "param": {
                 "target": [
-                    35,
-                    623,
-                    46,
-                    51
+                    58,
+                    647,
+                    1,
+                    1
                 ]
             }
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "点击返回",
             "取消出击窗口"
         ],
@@ -300,6 +351,15 @@
             "param": {
                 "template": [
                     "tech_quest_skip_result.png"
+                ],
+                "roi": [
+                    420,
+                    104,
+                    542,
+                    84
+                ],
+                "threshold": [
+                    0.85
                 ]
             }
         },
@@ -307,14 +367,16 @@
             "type": "Click",
             "param": {
                 "target": [
-                    449,
-                    539,
-                    184,
-                    48
+                    534,
+                    561,
+                    1,
+                    1
                 ]
             }
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "取消出击窗口",
             "取消强化结果弹窗"
         ],
@@ -322,12 +384,222 @@
             "Node.Recognition.Succeeded": "取消强化结果弹窗: 识别到tech_quest_skip_result，点击左下"
         }
     },
-    "增加次数": {
+    "Tech_TrainingPlus": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    1038,
+                    657,
+                    28,
+                    26
+                ],
+                "method": 4,
+                "lower": [
+                    [
+                        0,
+                        100,
+                        175
+                    ]
+                ],
+                "upper": [
+                    [
+                        95,
+                        220,
+                        255
+                    ]
+                ],
+                "count": 330
+            }
+        }
+    },
+    "Tech_TrainingMinus": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    933,
+                    657,
+                    28,
+                    26
+                ],
+                "method": 4,
+                "lower": [
+                    [
+                        0,
+                        100,
+                        175
+                    ]
+                ],
+                "upper": [
+                    [
+                        95,
+                        220,
+                        255
+                    ]
+                ],
+                "count": 330
+            }
+        }
+    },
+    "Tech_TrainingSkip": {
         "recognition": {
             "type": "TemplateMatch",
             "param": {
                 "template": [
                     "tech_quest_reinforce_skip.png"
+                ],
+                "roi": [
+                    938,
+                    579,
+                    126,
+                    68
+                ],
+                "threshold": [
+                    0.62
+                ]
+            }
+        }
+    },
+    "Tech_TrainingSortie": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "tech_quest_prepare.png"
+                ],
+                "roi": [
+                    1117,
+                    566,
+                    134,
+                    97
+                ],
+                "threshold": [
+                    0.74
+                ]
+            }
+        }
+    },
+    "Tech_TrainingOne": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    972,
+                    551,
+                    55,
+                    22
+                ],
+                "only_rec": true,
+                "expected": [
+                    "^1[回日]分$"
+                ],
+                "threshold": 0.86
+            }
+        }
+    },
+    "Tech_TrainingTwo": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    972,
+                    551,
+                    55,
+                    22
+                ],
+                "only_rec": true,
+                "expected": [
+                    "^2[回日]分$"
+                ],
+                "threshold": 0.86
+            }
+        }
+    },
+    "Tech_TrainingSkipTitle": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "tech_quest_skip.png"
+                ],
+                "roi": [
+                    510,
+                    100,
+                    258,
+                    78
+                ],
+                "threshold": [
+                    0.9
+                ]
+            }
+        }
+    },
+    "Tech_TrainingSkipOK": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "tech_quest_reinforce_ok.png"
+                ],
+                "roi": [
+                    638,
+                    525,
+                    224,
+                    77
+                ],
+                "threshold": [
+                    0.9
+                ]
+            }
+        }
+    },
+    "Tech_TrainingQuestion": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    454,
+                    326,
+                    370,
+                    39
+                ],
+                "only_rec": true,
+                "expected": [
+                    "^クエストを2回スキップしますか[?？]$"
+                ],
+                "threshold": 0.9
+            }
+        }
+    },
+    "Tech_TrainingTwice": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    570,
+                    329,
+                    45,
+                    32
+                ],
+                "only_rec": true,
+                "expected": [
+                    "^2回$"
+                ],
+                "threshold": 0.9
+            }
+        }
+    },
+    "增加次数": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "Tech_TrainingPlus",
+                    "Tech_TrainingMinus",
+                    "Tech_TrainingSkip",
+                    "Tech_TrainingSortie",
+                    "Tech_TrainingOne"
                 ]
             }
         },
@@ -335,19 +607,20 @@
             "type": "Click",
             "param": {
                 "target": [
-                    1021,
-                    642,
-                    30,
-                    30
+                    1052,
+                    670,
+                    1,
+                    1
                 ]
             }
         },
         "next": [
-            "点击强化跳过",
-            "增加次数"
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "点击强化跳过"
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "增加次数: 识别到tech_quest_reinforce_skip，点击右下"
+            "Node.Recognition.Succeeded": "强化扫荡当前为 1 回，只点一次加号，等待 2 回标识"
         }
     },
     "强化任务中转": {
@@ -366,6 +639,8 @@
             }
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "[JumpBack]点击等级",
             "[JumpBack]点击好感",
             "[JumpBack]点击上限解放",
@@ -395,6 +670,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "结束强化",
             "强化返回主页"
         ],
@@ -424,6 +701,8 @@
             }
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "选择通过的任务"
         ],
         "focus": {
@@ -443,6 +722,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "点击强化任务",
             "点击任务"
         ],
@@ -472,6 +753,8 @@
             }
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "选择通过的任务"
         ],
         "focus": {
@@ -491,6 +774,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "强化任务中转",
             "点击强化任务"
         ],
@@ -500,23 +785,36 @@
     },
     "点击强化跳过": {
         "recognition": {
-            "type": "TemplateMatch",
+            "type": "And",
             "param": {
-                "template": [
-                    "tech_quest_reinforce_skip.png"
+                "all_of": [
+                    "Tech_TrainingPlus",
+                    "Tech_TrainingMinus",
+                    "Tech_TrainingSkip",
+                    "Tech_TrainingSortie",
+                    "Tech_TrainingTwo"
                 ]
             }
         },
         "action": {
-            "type": "Click"
+            "type": "Click",
+            "param": {
+                "target": [
+                    1000,
+                    612,
+                    1,
+                    1
+                ]
+            }
         },
         "next": [
-            "确认强化跳过",
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "入场券不足",
-            "点击强化跳过"
+            "确认强化跳过"
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "点击强化跳过: 识别到tech_quest_reinforce_skip，点击目标"
+            "Node.Recognition.Succeeded": "已识别 2 回标识，打开跳过确认框"
         }
     },
     "点击技能": {
@@ -541,6 +839,8 @@
             }
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "选择通过的任务"
         ],
         "focus": {
@@ -569,6 +869,8 @@
             }
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "选择通过的任务",
             "[JumpBack]点击等级_副本1"
         ],
@@ -607,6 +909,15 @@
             "param": {
                 "template": [
                     "tech_quest_reinforce_passed.png"
+                ],
+                "roi": [
+                    0,
+                    232,
+                    1280,
+                    129
+                ],
+                "threshold": [
+                    0.85
                 ]
             }
         },
@@ -614,14 +925,16 @@
             "type": "Click",
             "param": {
                 "target": [
-                    40,
-                    621,
-                    41,
-                    49
+                    58,
+                    647,
+                    1,
+                    1
                 ]
             }
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "确认强化任务主页",
             "点击返回"
         ],
@@ -631,10 +944,13 @@
     },
     "确认强化跳过": {
         "recognition": {
-            "type": "TemplateMatch",
+            "type": "And",
             "param": {
-                "template": [
-                    "tech_quest_skip.png"
+                "all_of": [
+                    "Tech_TrainingSkipTitle",
+                    "Tech_TrainingSkipOK",
+                    "Tech_TrainingQuestion",
+                    "Tech_TrainingTwice"
                 ]
             }
         },
@@ -642,19 +958,21 @@
             "type": "Click",
             "param": {
                 "target": [
-                    672,
-                    539,
-                    157,
-                    48
+                    757,
+                    565,
+                    1,
+                    1
                 ]
             }
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "取消强化结果弹窗",
-            "确认强化跳过"
+            "入场券不足"
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "确认强化跳过: 识别到tech_quest_skip，点击右下"
+            "Node.Recognition.Succeeded": "已复核 2 回跳过提示和确认按钮，仅提交一次"
         }
     },
     "确认领票": {
@@ -670,6 +988,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "领票OK",
             "确认领票"
         ],
@@ -708,7 +1028,13 @@
                 ],
                 "threshold": 0.85,
                 "order_by": "Horizontal",
-                "index": -2
+                "index": -2,
+                "roi": [
+                    0,
+                    232,
+                    1280,
+                    129
+                ]
             }
         },
         "pre_wait_freezes": 0,
@@ -718,6 +1044,9 @@
         },
         "post_wait_freezes": 500,
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "点击强化跳过",
             "增加次数",
             "选择通过的任务"
         ],
@@ -738,6 +1067,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "确认领票",
             "领票"
         ],
@@ -758,6 +1089,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "关闭领票",
             "领票OK"
         ],
@@ -778,7 +1111,9 @@
             "type": "Click"
         },
         "next": [
-            "领票确认home",
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "Tech_TicketsHome",
             "领票回家"
         ],
         "focus": {
@@ -786,6 +1121,15 @@
         }
     },
     "领票确认home": {
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "Tech_TicketsHome"
+        ]
+    },
+    "Tech_TicketsHome": {
         "recognition": {
             "type": "TemplateMatch",
             "param": {
@@ -795,6 +1139,8 @@
             }
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "领票",
             "领票回家"
         ],

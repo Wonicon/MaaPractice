@@ -101,11 +101,11 @@
             "name": "铁扣大乱斗",
             "type": "Win32",
             "win32": {
-                "class_regex": ".*",
+                "class_regex": "^UnityWndClass$",
                 "window_regex": "^テクロノスX$",
                 "screencap": "FramePool",
-                "mouse": "SendMessageWithCursorPos",
-                "keyboard": "SendMessageWithCursorPos"
+                "mouse": "LegacyEvent",
+                "keyboard": "LegacyEvent"
             }
         },
         {

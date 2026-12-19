@@ -1,5 +1,14 @@
 {
     "E 远征 点击城镇": {
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
+            "Tech_ExpeditionTown"
+        ]
+    },
+    "Tech_ExpeditionTown": {
         "recognition": {
             "type": "TemplateMatch",
             "param": {
@@ -16,8 +25,10 @@
             "Node.Recognition.Succeeded": "E 远征 点击城镇: 识别到tec_town，点击目标"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "点击远征",
-            "E 远征 点击城镇"
+            "Tech_ExpeditionTown"
         ]
     },
     "识别全部接收": {
@@ -44,6 +55,8 @@
             "Node.Recognition.Succeeded": "识别全部接收: 识别到tec_expedition_accept_all，等待通过"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "全部接收灰色",
             "点击全部接收"
         ]
@@ -64,6 +77,8 @@
             "Node.Recognition.Succeeded": "再度远征: 识别到tech_expedition_again，点击目标"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "确认远征中",
             "再度远征"
         ]
@@ -84,6 +99,8 @@
             "Node.Recognition.Succeeded": "点击远征: 识别到tec_expedition，点击目标"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "点击远征",
             "识别全部接收"
         ]
@@ -105,6 +122,8 @@
             "Node.Recognition.Succeeded": "确认: 识别到tech_popup_expedition_accept_ok，点击目标"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "再度远征",
             "确认"
         ]
@@ -138,6 +157,8 @@
             "Node.Recognition.Succeeded": "确认远征中: 识别到tech_expedition_working，等待通过"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "返回主页"
         ]
     },
@@ -169,6 +190,8 @@
             "Node.Recognition.Succeeded": "返回主页: 识别到tech_expedition_home，点击左下"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "确认home",
             "返回主页"
         ]
@@ -203,6 +226,8 @@
         },
         "post_delay": 700,
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "返回主页"
         ],
         "focus": {
@@ -236,6 +261,8 @@
             "Node.Recognition.Succeeded": "点击全部接收: 识别到tec_expedition_accept_all，点击右下"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "确认"
         ]
     }

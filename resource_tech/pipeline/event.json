@@ -1,6 +1,8 @@
 {
     "TaskEventBattle": {
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "ClickGreySAB",
             "[JumpBack]EventChangePage"
         ]
@@ -40,6 +42,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "ClickEvent出击",
             "ClickGreySAB",
             "[JumpBack]UnexpectedPartyScene"
@@ -79,6 +83,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "[JumpBack]InBattle",
             "EventFinishBattle",
             "ClickEvent出击"
@@ -99,6 +105,8 @@
             "type": "Click"
         },
         "next": [
+            "[JumpBack]CloseFlashSale",
+            "[JumpBack]CloseRankUp",
             "TaskEventBattle",
             "EventFinishBattle"
         ]
