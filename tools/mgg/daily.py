@@ -15,7 +15,7 @@ ACT = "activity activity_close"
 
 class Daily(Runner):
     def lobby(self):
-        pages = (HOME, "notice close", "overlay_x")
+        pages = (HOME, "notice close", "overlay_x", REWARD)
         rule, a = self.wait(*pages, "title", timeout=90)
         if rule == "title":
             rule, a = self.nav("title", (640, 625), *pages, animated=True, timeout=150)
