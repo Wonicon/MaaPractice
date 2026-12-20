@@ -17,7 +17,9 @@ LOGIN = {
     "news_next": ("login_update_news_next", (718, 618, 175, 76), (800, 656)),
     "news_close": ("login_update_news_close", (539, 618, 200, 76), (638, 657)),
 }
+STAMP_HOME = "ev_stamp_title ev_stamp_home stamp_bright"
 BACK = {
+    STAMP_HOME: (138, 661),
     "goods goods_x": (1222, 103), "store goods_btn house": (175, 667),
     "missions mission_x": (1099, 57),
     "mission_reward mission_ok": (638, 526),
@@ -48,6 +50,12 @@ class Daily(Runner):
     def match(self, a, name):
         if name in ("goods_btn", "raid_ticket"):
             return super().match(a, name) or super().match(a, name + "_alt")
+        if name == "stamp_bright":
+            # The stamp confirmation dialog leaves the underlying board visible.
+            return a[35:55, 510:561].mean() > 235
+        if name.startswith("ev_"):
+            import season
+            return season.match(a, name[3:])
         if name == "exp_home":
             return score(a, "tech_expedition_home", (90, 600, 105, 120)) > .9
         if name in ("collect", "collect_off"):
@@ -129,6 +137,9 @@ class Daily(Runner):
             else:
                 xy = LOGIN[rule][2] if rule in LOGIN else BACK[rule]
                 self.send(rule, a, xy)
+                if rule == STAMP_HOME:
+                    self.wait("home", timeout=50)
+                    return
                 time.sleep(1)
         raise Stop("回大厅次数超限，检查弹窗")
 
@@ -199,3 +210,11 @@ class Daily(Runner):
     def mission(self):
         from mission import mission
         mission(self)
+
+    def event(self):
+        import season
+        season.run(self)
+
+    def stamp(self):
+        import stamp
+        stamp.run(self)

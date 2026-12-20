@@ -71,6 +71,7 @@ class Runner:
             raise Stop("无法绑定 Techcronoss 资源")
         self.popup_hits = 0
         self.last_popup = None
+        self.wait_interrupt = None
 
     def match(self, a, name):
         if name.startswith("fs_"):
@@ -116,6 +117,7 @@ class Runner:
 
     def wait(self, *rules, timeout=25):
         deadline = time.monotonic()+timeout
+        inspect_after = time.monotonic()+2
         extended = False
         while True:
             check_cancel()
@@ -135,6 +137,9 @@ class Runner:
                 for rule in rules:
                     if (not top or rule == top) and self.has(a, rule):
                         return rule, a
+                if not top and self.wait_interrupt and time.monotonic() >= inspect_after:
+                    self.wait_interrupt(self, a)
+                    inspect_after = time.monotonic()+4
             if time.monotonic() >= deadline:
                 cv2.imwrite(str(OUT / "timeout.png"), a)
                 raise WaitExpired(f"等待页面超时 {rules}")
@@ -163,7 +168,11 @@ class Runner:
                     ref = current
                 time.sleep(.25)
 
-    def _click(self, rule, ref, xy, extra, effect, animated, popup=False):
+    def scroll(self, rule, ref, xy, delta):
+        """Position the cursor over the guarded list before sending a wheel notch."""
+        self._click(rule, ref, xy, (), None, False, scroll=delta)
+
+    def _click(self, rule, ref, xy, extra, effect, animated, popup=False, scroll=None):
         if not self.has(ref, rule):
             raise Stop("点击依据不匹配 " + rule)
         if os.getenv("TECH_TRACE") == "1":
@@ -190,7 +199,20 @@ class Runner:
                     raise Interrupted("复核帧已过期")
                 mouse.submitted = True
                 try:
-                    check_job(d.ctrl.post_click(x, y))
+                    if scroll is not None:
+                        import win32api
+                        import win32con
+                        if gui.GetForegroundWindow() != d.h:
+                            gui.SetForegroundWindow(d.h)
+                        win32api.SetCursorPos(mouse.point)
+                        time.sleep(.09)
+                        if (gui.GetForegroundWindow() != d.h or gui.GetCursorPos() != mouse.point
+                                or gui.WindowFromPoint(mouse.point) != d.h):
+                            raise Stop("滚动位置发生变化")
+                        # MaaFW 5.10.1 LegacyEvent moves to (-1,-1) for post_scroll.
+                        win32api.mouse_event(win32con.MOUSEEVENTF_WHEEL, 0, 0, scroll, 0)
+                    else:
+                        check_job(d.ctrl.post_click(x, y))
                 except MaaJobFailed as exc:
                     raise Stalled("点击未收到回执") from exc
                 log("sent", rule=rule, xy=xy, effect=effect)
