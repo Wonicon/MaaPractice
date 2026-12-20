@@ -48,6 +48,10 @@ def loading_hint(image):
 # Keep OCR outside the final capture-to-input interval. Its ROI must still
 # match the very frame that was read when we dispatch the click.
 WORDS = {
+    "quick_free": ((701,516,111,28), "あと3回"),
+    "quick_prompt": ((395,150,491,31), "ジ[ェエ]ムを使用して時短受取を実行しますか[？?]"),
+    "quick_three": ((693,377,93,42), "3/3"),
+    "quick_submit": ((720,629,80,40), "実行"),
     "network": ((464, 344, 356, 47), "通信中にエラーが発生しました"),
     "to_title": ((551, 527, 179, 38), "タイトルに戻る"),
     "title": ((571, 535, 146, 36), r"ワールド\d+-\d+"),
