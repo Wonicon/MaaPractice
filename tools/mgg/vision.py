@@ -59,6 +59,12 @@ class Vision:
             bits, _ = fingerprint(image, self.anchors["relic_x"][0])
             return (230 < cv2.countNonZero(white) < 700 and
                     (int(bits, 16) ^ int(self.anchors["relic_x"][1], 16)).bit_count() <= 18)
+        if name == "story_choices":
+            # Two wide pink dialogue buttons, separated by a gap.
+            b, g, r = cv2.split(image[298:420, 645:1230].astype("int16"))
+            pink = (r > 185) & (r-g > 55) & (b-g > 18) & (r-b > 30)
+            return (pink[:40].mean() > .75 and pink[82:].mean() > .75
+                    and pink[56:68].mean() < .45)
         if name == "event_options":
             return bool(self.event_options(image))
         if name == "title":
@@ -69,12 +75,12 @@ class Vision:
         return (max(abs(a-b) for a, b in zip(avg, colors)) <= 14 and
                 (int(actual, 16) ^ int(bits, 16)).bit_count() <= 12)
 
-    def read(self, image, roi, *, line=False):
+    def read(self, image, roi, *, line=False, threshold=.83):
         job = self.tasker.post_recognition("OCR", JOCR(roi=roi, only_rec=line), image)
         try:
             detail = check_job(job).get()
             results = detail.nodes[0].recognition.all_results
-            return "".join(item.text for item in results if item.score >= .83).replace(" ", "")
+            return "".join(item.text for item in results if item.score >= threshold).replace(" ", "")
         finally:
             if job.done:
                 self.tasker.clear_cache()

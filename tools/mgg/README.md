@@ -8,6 +8,7 @@
 | --- | --- |
 | `.\MGG.cmd` | 只按原始截图校准游戏到 1280×720，无点击 |
 | `.\MGG.cmd daily --launch` | 必要时通过 DMM 启动，执行一轮八项任务 |
+| `.\MGG.cmd story` | 从活动首页或前篇关卡页推进 STORY QUEST FIRST。沿用当前编队，剧情快进，双选项选第一项，识别到 CLEAR 后停止。 |
 | `.\MGG.cmd check-drills --launch` | 只读社团日任务，输出还要打几次演习。不会出击、领奖或替换原进度 |
 | `.\MGG.cmd resume` | 从磁盘恢复，未运行时启动。队列空时退出 |
 | `.\MGG.cmd restart` | **强制结束已核实的游戏进程**，通过 DMM 重开，重登后继续未完成的队列。队列空时只回大厅 |
@@ -60,6 +61,10 @@ python tools/mgg/test_recovery.py
 python tools/mgg/replay.py
 python tools/mgg/replay_daily.py
 ```
+
+`MGG.cmd` 优先使用 PATH 上能加载本仓库依赖的 Python。如果 WindowsApps 别名无法运行，会尝试 Python 安装管理器的本地 x64 解释器。也可通过 `MGG_PYTHON` 指定已安装相同依赖的 `python.exe`。
+
+画面复核优先使用原始文字识别。文字受背景或描边影响时，会在原图标锚点匹配后尝试第二次识别。标题及大厅还支持用服务器标志和独立的控件图标确认页面。`events.jsonl` 中的 `ocr_fallback`、`control_fallback`、`ocr_rejected` 和 `frame_changed` 记录兼容分支及复核失败位置，供本机排查。
 
 单元测试使用临时进度文件和模拟输入。最后两项回放使用本机 `debug/mgg` 的实测截图和 Maa 自定义控制器，不会真实点击、消费或结束进程。标题回放使用校准前的图按测试分辨率缩放，实机验收使用原始帧。截图、检查点和日志可能包含个人游戏信息，均保留在本地，不提交仓库。
 

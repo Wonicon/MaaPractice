@@ -49,6 +49,8 @@ def score(a, name, roi):
 
 class Daily(Runner):
     def match(self, a, name):
+        if name in ("goods_btn", "raid_ticket"):
+            return super().match(a, name) or super().match(a, name + "_alt")
         if name == "stamp_bright":
             # The stamp confirmation dialog leaves the underlying board visible.
             return a[35:55, 510:561].mean() > 235
@@ -68,7 +70,8 @@ class Daily(Runner):
         if name == "result_home":
             return score(a, "raid_go_home", (85, 575, 118, 124)) > .88
         if name == "rematch":
-            return score(a, "battle_again", (640, 560, 294, 120)) > .84
+            similarity = score(a, "battle_again", (640, 560, 294, 120))
+            return similarity > .84 or (similarity > .77 and super().match(a, "raid_top"))
         if name.startswith("bonus_"):
             import bonus
             return bonus.match(name, a)
@@ -84,7 +87,12 @@ class Daily(Runner):
         if name == "ticket_btn":
             return score(a, "tech_tickets", (1051, 520, 100, 83)) > .9
         if name in LOGIN:
-            img, roi, _ = LOGIN[name]
+            img, roi, (x, y) = LOGIN[name]
+            if name in ("news_next", "news_close"):
+                # Normalized matching also accepts dimmed buttons. The blank
+                # area left of the label is white when enabled, grey (~185) otherwise.
+                if min(cv2.mean(a[y-10:y+10, x-40:x-25])[:3]) < 220:
+                    return False
             return score(a, img, roi) > .91
         return super().match(a, name)
 

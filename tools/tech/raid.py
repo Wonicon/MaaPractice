@@ -123,14 +123,19 @@ def raid(r):
     if not challenge(r):
         return
     quick_match(r)
+    finish_battle(r)
+
+
+def finish_battle(r):
     result, _ = r.wait(RESULT, "result_home rematch", timeout=360)
     finish_result(r, result)
 
 
 def finish_result(r, result):
     p = r.progress
-    if p.effect != "raid" or not p.data["observations"]["raid"].get("matching"):
-        raise Stop("缺少普通团本匹配记录")
+    if (p.effect != "raid" or p.pending["session"] != r.device.target.created
+            or not p.data["observations"]["raid"].get("matching")):
+        raise Stop("未确认当前进程的团本匹配记录")
     p.record("raid", dict(p.data["observations"]["raid"], result=True))
     if result == RESULT:
         r.nav(result, (1040, 623), LIST, timeout=50)

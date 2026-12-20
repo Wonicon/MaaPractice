@@ -11,6 +11,7 @@ import circle_shop
 import legacy
 import lifecycle
 import main
+import maze
 import runner
 from progress import Progress
 
@@ -103,6 +104,50 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(r.exercise(1), 1)
         r.send.assert_not_called()
         self.assertTrue(Progress(self.folder).done("exercise:5"))
+
+    def test_drills_use_all_remaining_attempts_for_one_circle_mission(self):
+        for count in (5, 3, 0):
+            with self.subTest(count=count):
+                self.p.start(["drills"])
+                r = self.service()
+                r.check_drills = Mock(side_effect=[{"need": 1}, {"need": 0}])
+                r.quest = Mock()
+                r.home = Mock()
+                r.nav = Mock(return_value=("battle attack", None))
+                r.has = Mock(return_value=True)
+                r.wait = Mock()
+                readings = [(count, None)]
+                for before in range(count, 0, -1):
+                    readings.extend([(before, None), (before - 1, None)])
+                r.exercise_count = Mock(side_effect=readings)
+                r.send = Mock(side_effect=lambda rule, a, xy, **kw:
+                              r.progress.mark(rule, kw["effect"], "after"))
+                r.drills()
+                effects = [call.kwargs["effect"] for call in r.send.call_args_list]
+                self.assertEqual(effects, [f"exercise:{n}" for n in range(count, 0, -1)])
+                self.assertIsNone(r.progress.pending)
+
+    def test_drills_resume_after_circle_credit_and_pending_sortie(self):
+        self.p.start(["drills"])
+        self.p.record("circle_before", {"need": 1})
+        self.p.mark("battle attack", "exercise:3", "before")
+        self.p.resolve("exercise:3", "exercise:2")
+        self.p.mark("battle attack", "exercise:2", "before")
+        r = self.service()
+        r.check_drills = Mock(return_value={"need": 0})
+        r.quest = Mock()
+        r.home = Mock()
+        r.nav = Mock(return_value=("battle attack", None))
+        r.has = Mock(return_value=True)
+        r.wait = Mock()
+        r.exercise_count = Mock(side_effect=[(1, None), (1, None), (0, None)])
+        r.send = Mock(side_effect=lambda rule, a, xy, **kw:
+                      r.progress.mark(rule, kw["effect"], "after"))
+        r.drills()
+        r.send.assert_called_once()
+        self.assertEqual(r.send.call_args.kwargs["effect"], "exercise:1")
+        self.assertTrue(r.progress.done("exercise:2"))
+        self.assertTrue(r.progress.done("exercise:1"))
 
     def test_never_scroll_or_scan_weekly(self):
         r = self.service()
@@ -210,6 +255,35 @@ class RecoveryTests(unittest.TestCase):
         r.nav("source", (1,1), "dest")
         self.assertEqual(r.send.call_count, 2)
         r.has.assert_called_once()
+
+    def test_title_uses_world_label_when_id_ocr_fails(self):
+        r = self.service()
+        r.v = Mock()
+        r.v.match.return_value = True
+        r.v.read.side_effect = ["D:9ッブで表示", "ワールド01-05"]
+        roi, pattern = runner.WORDS["title"]
+        self.assertTrue(r.word_matches(None, "title", roi, pattern))
+        r.v.match.return_value = False
+        r.v.read.side_effect = ["D:9ッブで表示"]
+        self.assertFalse(r.word_matches(None, "title", roi, pattern))
+
+    def test_delayed_maze_entry_reward_is_closed_before_exploration(self):
+        self.p.start(["maze"])
+        r = self.service()
+        frame = object()
+        r.wait = Mock(return_value=(maze.START, None))
+        r.nav = Mock(side_effect=[(maze.ENTRY_REWARD, None), (maze.START, None),
+                                  (maze.FORMATION, frame), (maze.DAY, None)])
+        r.send = Mock()
+        r.v = Mock()
+        r.v.read.return_value = "エリア01"
+        with patch.object(maze, "travel") as travel:
+            maze.enter(r, Mock(), 0)
+        self.assertIn(maze.ENTRY_REWARD, r.nav.call_args_list[0].args)
+        self.assertEqual(r.nav.call_args_list[1].args[:2], (maze.ENTRY_REWARD, (640, 649)))
+        r.send.assert_called_once_with(maze.FORMATION, frame, (1161, 676),
+                                       extra=[(705, 140, 157, 42)], effect="maze:0")
+        travel.assert_called_once_with(r)
 
     def test_reused_pid_rejected(self):
         binding = lifecycle.Binding(5, 7, Path("game.exe"), "first")

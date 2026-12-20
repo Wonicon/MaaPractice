@@ -4,12 +4,13 @@ from tempfile import TemporaryDirectory
 import time
 
 import cv2
+import maze
+import story
 import win32api
 import win32event
 from maa.library import Library
 
-import maze
-from daily import ACT, HOME, QUEST, REWARD, Daily
+from daily import ACT, HOME, QUEST, Daily
 from device import Device, LostGame, OUT, ROOT, Stalled
 from lifecycle import check_cancel, restart, unique
 from progress import Progress, STEPS
@@ -31,14 +32,23 @@ def recover(r):
         r.nav(PREVIOUS_RANK, (1236, 43), "exercise house", animated=True)
         r.home("exercise house")
         return
-    if (r.progress.queue[:1] == ["maze"] and not r.progress.pending and r.has(a, REWARD)
-            and r.v.read(a, (104, 13, 134, 42), line=True) == "メイズ探索"):
-        r.nav(REWARD, (640, 649), "maze house")
-        r.home("maze house")
-        return
     if r.has(a, ACT):
         r.nav(ACT, (402, 649), QUEST)
         r.home(QUEST)
+        return
+    if r.has(a, "buy free buy_btn cancel"):
+        # A free-pack dialog can be left open when the pre-click guard rejects
+        # a changing frame. Cancel it before re-entering the current task.
+        r.nav("buy free buy_btn cancel", (522, 649), "shop pack_on daily",
+              "shop pack_on weekly", "shop pack_on monthly")
+        r.home("shop house")
+        return
+    if (r.progress.queue and r.progress.queue[0] == "maze" and not r.progress.pending
+            and r.has(a, maze.ENTRY_REWARD)
+            and (r.progress.data["last_ui"] == maze.START
+                 or r.v.read(a, (104, 13, 134, 42), line=True) == "メイズ探索")):
+        r.nav(maze.ENTRY_REWARD, (640, 649), maze.START)
+        r.home(maze.START)
         return
     for rule in ("dig close", "sale shop_x"):
         if r.has(a, rule):
@@ -161,6 +171,17 @@ def execute(args):
         progress.start(STEPS if args.command == "daily" else [args.command])
     target = unique()
     fresh = target is None
+    if args.command == "story":
+        with TemporaryDirectory() as folder:
+            d = Device(target=target)
+            d.align()
+            r = Daily(d, Progress(folder))
+            try:
+                story.run(r)
+            except Exception:
+                evidence(r, "story_stopped")
+                raise
+        return
     if args.command == "check-drills":
         if progress.pending:
             raise Stop("上次提交尚待核对，请先执行 resume")
@@ -208,7 +229,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("command", nargs="?", default="align",
                         choices=("align", "daily", "resume", "restart", "relic",
-                                 "check-drills", *STEPS))
+                                 "check-drills", "story", *STEPS))
     parser.add_argument("--launch", action="store_true", help="未运行时通过 DMM 启动")
     parser.add_argument("--restarts", type=int, default=1, choices=range(4),
                         help="本次运行最多自动重启几次，0 禁用")

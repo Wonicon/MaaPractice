@@ -10,6 +10,7 @@ from vision import crop
 
 START = "maze maze_start house"
 FORMATION = "maze_formation maze_team house"
+ENTRY_REWARD = "received ok"
 GET = "relic_get relic_x"
 ROUTE = "route route_btn maze_relic_header"
 PICK = "relic_choice maze_relic_header"
@@ -203,17 +204,17 @@ def travel(r):
 def enter(r, card, current):
     effect = f"maze:{current}"
     card.challenge(r, MAZE)
-    rule, _ = r.wait(START, "received ok", *ACTIVE, timeout=50)
+    rule, _ = r.wait(START, ENTRY_REWARD, *ACTIVE, timeout=50)
     # The daily reward can cover START after the first frame but before
     # the guarded click. Accept it on both sides of the transition.
     for _ in range(4):
-        if rule == "received ok":
+        if rule == ENTRY_REWARD:
             rule, a = r.nav(rule, (640, 649), START, FORMATION, timeout=40)
         elif rule == START:
-            rule, a = r.nav(START, (1140, 594), FORMATION, "received ok", timeout=40)
+            rule, a = r.nav(START, (1140, 594), FORMATION, ENTRY_REWARD, timeout=40)
         else:
             break
-    if rule in (START, "received ok"):
+    if rule in (START, ENTRY_REWARD):
         raise WaitExpired("迷宫入口奖励未关闭")
     if rule == FORMATION:
         area = (705, 140, 157, 42)
@@ -224,12 +225,15 @@ def enter(r, card, current):
         r.send(FORMATION, a, (1161, 676), extra=[area], effect=effect)
     elif r.progress.effect != effect:
         raise Stop("非本次任务启动的探索，不接管")
-    finish_run(r, current)
+    finish_run(r)
 
 
-def finish_run(r, current):
+def finish_run(r):
     travel(r)
     r.nav(START, (48, 34), DAY, timeout=35)
+
+
+def verify_run(r, current):
     receipt = find_card(r, DAY, MAZE)
     if receipt is None or receipt.row.counts(MAZE)[0] != current+1:
         raise Stop("社团探索进度未增加，停止重复出发")
@@ -247,7 +251,8 @@ def resume_active(r):
     if not any(r.has(a, rule) for rule in ACTIVE):
         return False
     log("maze_resume", effect=p.effect)
-    finish_run(r, int(match[1]))
+    finish_run(r)
+    verify_run(r, int(match[1]))
     r.home(DAY)
     return True
 
@@ -281,4 +286,5 @@ def complete(r):
             raise Stop("上次探索已确认，禁止重复出发")
         r.progress.record("maze_before", card.row.progress)
         enter(r, card, current)
+        verify_run(r, current)
     raise Stop("迷宫日任务未收敛")
