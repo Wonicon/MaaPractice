@@ -197,7 +197,13 @@ def _sweep(r, page, effect, before):
     _, a = _stable(r, rule, lambda a: _confirm_two(r, a))
     p.record(effect, dict(before=before, cost=total, count=2))
     r.send(rule, a, (757, 565), effect=effect, extra=(PROMPT, REPEATS))
-    r.wait("tr_result", timeout=40)
+    finish_sweep(r, page, before, total)
+
+
+def finish_sweep(r, page, before, total):
+    # A sequence of mission toasts can have short gaps between banners.
+    # Require a quiet interval before borrowing the mouse to close the result.
+    r.wait("tr_result", timeout=40, settle=1.2)
     # Only close the receipt with its left button. The right button repeats.
     r.nav("tr_result", (534, 561), "tr_prep", page)
     r.nav("tr_prep", BACK, page)
