@@ -238,6 +238,8 @@ def train(r):
             r.nav(page, BACK, "tr_hub")
             continue
         xy = _choose(stages, a)
-        r.nav(page, xy, "tr_prep", timeout=35,
+        # A tap during the map animation can be ignored. Retry navigation
+        # promptly on the same map; wait() still extends actual loading.
+        r.nav(page, xy, "tr_prep", timeout=12,
               extra=(TICKETS, (xy[0]-24, 259, 48, 81)))
         _sweep(r, page, effect, before)

@@ -95,7 +95,7 @@ class Runner:
                 return rule
         if self.has(a, "loading"):
             return "loading"
-        if self.has(a, "toast") or self.has(a, "mission_toast"):
+        if self.has(a, "toast") or self.has(a, "mission_toast") or self.has(a, "event_toast"):
             return "toast"
         return None
 

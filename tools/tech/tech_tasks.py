@@ -115,6 +115,7 @@ class Daily(Runner):
                 if logging_in or self.progress.queue[:1] == ["login"]:
                     try:
                         if bonus.dismiss(self, a):
+                            deadline = time.monotonic()+105
                             time.sleep(.7)
                             continue
                     except Interrupted as change:
