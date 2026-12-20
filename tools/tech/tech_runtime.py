@@ -95,7 +95,7 @@ class Runner:
                 return rule
         if self.has(a, "loading"):
             return "loading"
-        if self.has(a, "toast"):
+        if self.has(a, "toast") or self.has(a, "mission_toast"):
             return "toast"
         return None
 
@@ -115,28 +115,37 @@ class Runner:
         time.sleep(.45)
         return True
 
-    def wait(self, *rules, timeout=25):
+    def wait(self, *rules, timeout=25, extend_loading=True, settle=0):
         deadline = time.monotonic()+timeout
         inspect_after = time.monotonic()+2
         extended = False
+        candidate = None
         while True:
             check_cancel()
             a = self.device.capture()
             top = self.overlay(a)
+            if top:
+                candidate = None
             if top in POPUPS:
                 if self.clear_popup(top, a):
                     deadline = max(deadline, time.monotonic()+8)
             elif top == NETWORK and NETWORK not in rules:
                 raise WaitExpired("通信失败，需要返回标题")
             elif top == "loading":
-                if not extended:
+                if extend_loading and not extended:
                     extended = True
                     deadline = max(deadline, time.monotonic()+75)
                     log("loading")
             else:
                 for rule in rules:
                     if (not top or rule == top) and self.has(a, rule):
-                        return rule, a
+                        if candidate != rule:
+                            candidate, since = rule, time.monotonic()
+                        if not settle or time.monotonic()-since >= settle:
+                            return rule, a
+                        break
+                else:
+                    candidate = None
                 if not top and self.wait_interrupt and time.monotonic() >= inspect_after:
                     self.wait_interrupt(self, a)
                     inspect_after = time.monotonic()+4
