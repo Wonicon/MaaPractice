@@ -90,6 +90,11 @@ def _choose(image, lines):
         return "bonus_expired", ok, (ok, *(box for _, box in expiry))
     if not ok and days and (headers or len(days) >= 2):
         labels = list(days.values())
+        # Today's badge bounces and changes color. Prefer two unhighlighted
+        # day labels so the pre-click comparison stays on static text.
+        if len(labels) > 2:
+            labels.sort(key=lambda b: cv2.mean(crop(image, b))[1], reverse=True)
+            return "bonus_day", labels[0], tuple(labels[:2])
         return "bonus_day", labels[0], (labels[0], (headers or labels[1:])[0])
     return None
 

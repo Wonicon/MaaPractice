@@ -4,7 +4,7 @@ import time
 
 import cv2
 
-from tech_runtime import ASSETS, NETWORK, TITLE, Runner, Stop, WaitExpired, log, crop
+from tech_runtime import ASSETS, NETWORK, TITLE, Interrupted, Runner, Stop, WaitExpired, log, crop
 
 COUNTER = "ticket_title counter_x"
 REINFORCE = "training_btn quest_back"
@@ -95,14 +95,22 @@ class Daily(Runner):
         deadline = time.monotonic()+105
         for _ in range(30):
             try:
+                # The lobby has its own startup deadline. Poll for login bonuses
+                # promptly even if the previous frame was a long loading screen.
                 rule, a = self.wait(NETWORK, *(() if submitted else (TITLE,)), *LOGIN, "home", *BACK,
-                                    timeout=6)
+                                    timeout=3 if logging_in or self.progress.queue[:1] == ["login"] else 6,
+                                    extend_loading=False)
             except WaitExpired as exc:
                 import bonus
                 a = self.device.capture()
-                if (logging_in or self.progress.queue[:1] == ["login"]) and bonus.dismiss(self, a):
-                    time.sleep(.7)
-                    continue
+                if logging_in or self.progress.queue[:1] == ["login"]:
+                    try:
+                        if bonus.dismiss(self, a):
+                            time.sleep(.7)
+                            continue
+                    except Interrupted as change:
+                        log("bonus_recheck", reason=str(change))
+                        continue
                 if not logging_in and self.overlay(a) != "loading":
                     raise Stop("不认识当前页面，未尝试盲点返回") from exc
                 if time.monotonic() < deadline:

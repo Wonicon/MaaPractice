@@ -160,6 +160,10 @@ class Runner:
             try:
                 return self._click(rule, ref, xy, extra, effect, animated)
             except Interrupted as exc:
+                if rule.startswith("bonus_") and effect is None:
+                    # The reward may have just covered its calendar. Discard
+                    # this OCR guard and let lobby identify the new page.
+                    raise
                 if attempt == 2 or self.progress.pending and effect:
                     raise
                 log("unsent", rule=rule, reason=str(exc))
