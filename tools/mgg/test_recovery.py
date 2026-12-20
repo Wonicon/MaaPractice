@@ -104,6 +104,50 @@ class RecoveryTests(unittest.TestCase):
         r.send.assert_not_called()
         self.assertTrue(Progress(self.folder).done("exercise:5"))
 
+    def test_drills_use_all_remaining_attempts_for_one_circle_mission(self):
+        for count in (5, 3, 0):
+            with self.subTest(count=count):
+                self.p.start(["drills"])
+                r = self.service()
+                r.check_drills = Mock(side_effect=[{"need": 1}, {"need": 0}])
+                r.quest = Mock()
+                r.home = Mock()
+                r.nav = Mock(return_value=("battle attack", None))
+                r.has = Mock(return_value=True)
+                r.wait = Mock()
+                readings = [(count, None)]
+                for before in range(count, 0, -1):
+                    readings.extend([(before, None), (before - 1, None)])
+                r.exercise_count = Mock(side_effect=readings)
+                r.send = Mock(side_effect=lambda rule, a, xy, **kw:
+                              r.progress.mark(rule, kw["effect"], "after"))
+                r.drills()
+                effects = [call.kwargs["effect"] for call in r.send.call_args_list]
+                self.assertEqual(effects, [f"exercise:{n}" for n in range(count, 0, -1)])
+                self.assertIsNone(r.progress.pending)
+
+    def test_drills_resume_after_circle_credit_and_pending_sortie(self):
+        self.p.start(["drills"])
+        self.p.record("circle_before", {"need": 1})
+        self.p.mark("battle attack", "exercise:3", "before")
+        self.p.resolve("exercise:3", "exercise:2")
+        self.p.mark("battle attack", "exercise:2", "before")
+        r = self.service()
+        r.check_drills = Mock(return_value={"need": 0})
+        r.quest = Mock()
+        r.home = Mock()
+        r.nav = Mock(return_value=("battle attack", None))
+        r.has = Mock(return_value=True)
+        r.wait = Mock()
+        r.exercise_count = Mock(side_effect=[(1, None), (1, None), (0, None)])
+        r.send = Mock(side_effect=lambda rule, a, xy, **kw:
+                      r.progress.mark(rule, kw["effect"], "after"))
+        r.drills()
+        r.send.assert_called_once()
+        self.assertEqual(r.send.call_args.kwargs["effect"], "exercise:1")
+        self.assertTrue(r.progress.done("exercise:2"))
+        self.assertTrue(r.progress.done("exercise:1"))
+
     def test_never_scroll_or_scan_weekly(self):
         r = self.service()
         r.send = Mock()

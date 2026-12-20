@@ -229,17 +229,20 @@ class Daily(Runner):
         self.home(QUEST)
 
     def drills(self):
-        plan = self.check_drills()
+        verified = self.progress.data["verified"]
+        played_before = sum(key.startswith("exercise:") for key in verified)
+        plan = self.progress.data.get("observations", {}).get("circle_before")
+        if plan is None or not (played_before or self.progress.pending):
+            plan = self.check_drills()
+            self.progress.record("circle_before", plan)
         need = plan["need"]
-        self.progress.record("circle_before", plan)
-        if not need and not self.progress.pending:
+        if not need and not played_before and not self.progress.pending:
             log("skip", task="drills", reason="no outstanding Circle drill")
             return
-        if any(k.startswith("exercise:") for k in self.progress.data["verified"]):
-            raise Stop("本轮演习已有扣次记录，社团尚未更新，未重复出击")
         self.quest()
         self.nav(QUEST + " exercise_btn", (1008, 433), "exercise house", timeout=35)
-        played = self.exercise(need)
+        # Circle gates entry. Once inside, use all remaining daily attempts.
+        played = played_before + self.exercise(5 - played_before)
         self.home("exercise house")
         if played:
             after = self.check_drills()
