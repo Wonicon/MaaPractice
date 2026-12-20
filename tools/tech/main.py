@@ -10,7 +10,7 @@ import win32gui as gui
 from maa.library import Library
 
 from device import Device, LostGame, ROOT, Stalled
-from lifecycle import check_cancel, connect, restart, unique
+from lifecycle import check_cancel, close_completed, close_options, connect, restart, unique
 from progress import Progress
 from tech_runtime import OUT, STEPS, TECH, Stop, WaitExpired, log
 from tech_tasks import Daily
@@ -86,7 +86,7 @@ def run(progress, target, *, startup, budget):
             progress.finish()
             log("done", task=step)
             if not progress.queue:
-                return
+                return device if progress.data.get("close_game") is True else None
             retried = task_returned = False
         except RECOVERABLE as exc:
             if (isinstance(exc, WaitExpired) and not startup and not retried
@@ -125,8 +125,7 @@ def execute(args):
     for name in ("det.onnx", "rec.onnx", "keys.txt"):
         if not (OCR / name).is_file() or not (OCR / name).stat().st_size:
             raise Stop(f"缺少 OCR 模型文件 {OCR / name}，未启动或终止游戏")
-    if args.command in TASKS or args.command == "daily":
-        progress.start(STEPS if args.command == "daily" else [args.command])
+    progress.prepare(args.command, STEPS, args.close_game)
 
     target = unique(TECH)
     startup = target is None
@@ -167,7 +166,7 @@ def execute(args):
             budget -= 1
             target = new_session(progress, target, "verify pending operation")
             startup = True
-    run(progress, target, startup=startup, budget=budget)
+    return run(progress, target, startup=startup, budget=budget)
 
 
 def main(argv=None):
@@ -179,6 +178,7 @@ def main(argv=None):
     parser.add_argument("command", nargs="?", default="align",
                         choices=("align", "daily", "resume", "restart", *TASKS))
     parser.add_argument("--launch", action="store_true", help="未运行时通过 DMM 启动")
+    close_options(parser)
     parser.add_argument("--restarts", type=int, default=1, choices=range(4),
                         help="本次运行最多自动重启几次，0 禁用。手动 restart 另计")
     args = parser.parse_args(argv)
@@ -186,7 +186,7 @@ def main(argv=None):
     try:
         if win32api.GetLastError() == 183:
             raise Stop("已有 MGG 或 Tech 客户端在运行")
-        execute(args)
+        close_completed(execute(args), log)
     finally:
         mutex.Close()
 

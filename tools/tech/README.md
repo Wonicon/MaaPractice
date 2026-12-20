@@ -4,7 +4,9 @@
 
 | 命令 | 行为 |
 | --- | --- |
-| `.\Tech.cmd daily --launch` | 游戏没开时走 DMM，执行一轮六项日常 |
+| `.\Tech.cmd daily --launch` | 游戏没开时走 DMM，六项日常成功后关闭 TECH |
+| `.\Tech.cmd daily --launch --keep-open` | 日常结束后保留游戏窗口，方便接着跑活动 |
+| `.\Tech.cmd stamp --launch --close-game` | 集章活动成功后关闭 TECH |
 | `.\Tech.cmd event --launch` | 单独跑第二格 Season Event，会使用活动入场券并兑换活动商品 |
 | `.\Tech.cmd stamp --launch` | 单独跑末格集章活动，使用已有红色集章道具批量解放并领奖 |
 | `.\Tech.cmd resume` | 从保存的队列续跑，队列为空时退出 |
@@ -14,6 +16,12 @@
 | `.\Tech.cmd raid --restarts 0` | 仅跑一场团本，禁用自动重启 |
 
 日常顺序为 `login` 登录、`stone` 免费石、`reinforce` 领票强化、`raid` 一场团本、`expedition` 远征、`mission` 日周领奖。均可单独指定。无尽团本、剧情和旧版活动战斗仍是普通前端里的手动任务。
+
+## 任务结束后关闭游戏
+
+`daily` 默认关闭本次绑定的游戏，即使启动任务前游戏已打开。单项任务（含 `event` 和 `stamp`）默认保留窗口。新队列会保存关闭选项，`resume` 和带队列的 `restart` 沿用该选项，也可显式加 `--keep-open` 或 `--close-game` 覆盖。旧检查点默认保留窗口。校准、空队列恢复及异常中止不会触发收尾关闭。
+
+最后一项回到大厅且进度保存成功后，客户端先请求窗口正常退出。等待 15 秒后仍未退出，只有再次确认是同一个游戏窗口才会强制结束绑定进程。等待期间按住 Esc 可取消强制关闭。DMM 启动器保持运行。关闭失败不会重跑已完成任务。
 
 ## 末格集章活动
 

@@ -5,7 +5,7 @@ import time
 
 import cv2
 import win32gui as gui
-from lifecycle import MGG, check_cancel, connect, inspect_window
+from lifecycle import MGG, check_cancel, connect, inspect_window, terminate
 from maa.controller import Win32Controller
 from maa.define import LoggingLevelEnum, MaaWin32InputMethodEnum, MaaWin32ScreencapMethodEnum
 from maa.tasker import Tasker
@@ -70,6 +70,10 @@ class Device:
         context = ct.c_void_p(u.GetWindowDpiAwarenessContext(h))
         if u.GetAwarenessFromDpiAwarenessContext(context) != 2:
             raise RuntimeError("目标不支持每显示器 DPI 感知，无法保证物理像素映射")
+
+    def close_game(self):
+        self.guard()
+        return terminate(self.target, self.game, graceful=True)
 
     def capture(self, calibration=False):
         for _ in range(3):
