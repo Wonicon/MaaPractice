@@ -121,6 +121,14 @@ def raid(r):
     if not challenge(r):
         return
     quick_match(r)
+    finish_battle(r)
+
+
+def finish_battle(r):
+    p = r.progress
+    if (p.effect != "raid" or p.pending["session"] != r.device.target.created
+            or not p.data["observations"]["raid"].get("matching")):
+        raise Stop("未确认当前进程的团本匹配记录")
     # A full matching room and auto-battle require no input. Only leave via Home.
     result = "result_home rematch"
     r.wait(result, timeout=360)
