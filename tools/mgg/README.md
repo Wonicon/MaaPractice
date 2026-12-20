@@ -8,6 +8,7 @@
 | --- | --- |
 | `.\MGG.cmd` | 只按原始截图校准游戏到 1280×720，无点击 |
 | `.\MGG.cmd daily --launch` | 必要时通过 DMM 启动，执行一轮八项任务 |
+| `.\MGG.cmd story` | 从活动首页或前篇关卡页推进 STORY QUEST FIRST。沿用当前编队，剧情快进，双选项选第一项，识别到 CLEAR 后停止。 |
 | `.\MGG.cmd check-drills --launch` | 只读社团日任务，输出还要打几次演习。不会出击、领奖或替换原进度 |
 | `.\MGG.cmd resume` | 从磁盘恢复，未运行时启动。队列空时退出 |
 | `.\MGG.cmd restart` | **强制结束已核实的游戏进程**，通过 DMM 重开，重登后继续未完成的队列。队列空时只回大厅 |

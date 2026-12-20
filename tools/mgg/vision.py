@@ -52,6 +52,12 @@ class Vision:
         return [int(y)+rect[1]+38 for y in positions]
 
     def match(self, image, name):
+        if name == "story_choices":
+            # Two wide pink dialogue buttons, separated by a gap.
+            b, g, r = cv2.split(image[298:420, 645:1230].astype("int16"))
+            pink = (r > 185) & (r-g > 55) & (b-g > 18) & (r-b > 30)
+            return (pink[:40].mean() > .75 and pink[82:].mean() > .75
+                    and pink[56:68].mean() < .45)
         if name == "event_options":
             return bool(self.event_options(image))
         if name == "title":

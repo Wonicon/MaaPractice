@@ -5,6 +5,7 @@ import time
 
 import cv2
 import maze
+import story
 import win32api
 import win32event
 from maa.library import Library
@@ -163,6 +164,17 @@ def execute(args):
         progress.start(STEPS if args.command == "daily" else [args.command])
     target = unique()
     fresh = target is None
+    if args.command == "story":
+        with TemporaryDirectory() as folder:
+            d = Device(target=target)
+            d.align()
+            r = Daily(d, Progress(folder))
+            try:
+                story.run(r)
+            except Exception:
+                evidence(r, "story_stopped")
+                raise
+        return
     if args.command == "check-drills":
         if progress.pending:
             raise Stop("上次提交尚待核对，请先执行 resume")
@@ -203,7 +215,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("command", nargs="?", default="align",
                         choices=("align", "daily", "resume", "restart", "relic",
-                                 "check-drills", *STEPS))
+                                 "check-drills", "story", *STEPS))
     parser.add_argument("--launch", action="store_true", help="未运行时通过 DMM 启动")
     parser.add_argument("--restarts", type=int, default=1, choices=range(4),
                         help="本次运行最多自动重启几次，0 禁用")
