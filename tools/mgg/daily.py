@@ -166,28 +166,32 @@ class Daily(Runner):
     def free_quick(self):
         time.sleep(.6)
         _, a = self.wait("dig close")
-        remaining = self.v.read(a, (701,516,111,28), line=True)
-        if self.progress.effect == "free_quick":
-            if remaining not in ("あと2回", "あと3回"):
-                raise Stop("时短次数无法确认")
-            self.reconcile("free_quick", remaining == "あと2回")
-        if remaining != "あと3回":
-            return
         # K-rounded balances cannot prove a zero price. Require the explicit
         # zero and an empty prefix to its left before opening the dialog.
-        if (self.v.read(a, (722,550,28,29), line=True) != "0"
-                or a[555:574,683:727].min(axis=2).max() > 195
-                or self.v.read(a, (756,546,102,38), line=True) != "時短受取"):
+        price = self.v.read(a, (722,550,28,29), line=True)
+        free = price == "0" and a[555:574,683:727].min(axis=2).max() <= 195
+        if self.progress.effect == "free_quick":
+            if not price.isdecimal():
+                raise Stop("时短价格不清晰，无法核对上次提交")
+            if not free:
+                self.ack("free offer no longer visible; receipt unconfirmed")
+            else:
+                raise Stop("上次时短提交尚未核实，不重复领取")
             return
-        self.send("dig close quick_free", a, (808,566), extra=[(640,549,218,30)])
+        if not free:
+            self.progress.record("free_quick", "zero price not confirmed")
+            log("skip", task="free_quick", reason="zero price not confirmed")
+            return
+        self.send("dig close quick_button", a, (808,566), extra=[(640,549,218,30)])
         self.confirm_quick()
 
     def confirm_quick(self):
-        rule = "quick_prompt quick_three quick_submit"
+        rule = "quick_prompt quick_submit"
         _, a = self.wait(rule)
-        boxes = [(536,193,114,38), (797,193,114,38), (571,248,40,40), (855,248,40,40)]
+        boxes = [(524,193,130,38), (780,193,135,38), (531,248,122,40), (789,248,126,40)]
         x, y, u, v = [self.v.read(a, b, line=True) for b in boxes]
-        if not x or not u or x != y or u != v:
+        if (x != y or u != v or not all(re.fullmatch(r"[0-9]+(?:,[0-9]{3})*(?:\.[0-9]+K)?", n)
+                                        for n in (x, u))):
             raise Stop("时短宝石余额无法确认")
         self.send(rule, a, (760,649), extra=[(333,188,612,105)], effect="free_quick")
         result, _ = self.wait(REWARD, "level rank", timeout=60)

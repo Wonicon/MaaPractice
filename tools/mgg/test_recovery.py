@@ -5,6 +5,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
+import numpy as np
+
 import daily
 import circle_tasks
 import circle_shop
@@ -36,6 +38,52 @@ class RecoveryTests(unittest.TestCase):
         r.progress = Progress(self.folder)
         r.device = SimpleNamespace(target=SimpleNamespace(created="after"))
         return r
+
+    def test_quick_uses_price_without_reading_attempts(self):
+        for price, prefix, allowed in (("0", 100, True), ("0", 250, False),
+                                       ("50", 100, False), ("", 100, False)):
+            with self.subTest(price=price, prefix=prefix):
+                self.p.start(["dig"])
+                r = self.service()
+                frame = np.full((720, 1280, 3), prefix, np.uint8)
+                r.wait = Mock(return_value=("dig close", frame))
+                r.v = Mock()
+                r.v.read.return_value = price
+                r.send = Mock()
+                r.confirm_quick = Mock()
+                r.free_quick()
+                r.v.read.assert_called_once_with(frame, (722,550,28,29), line=True)
+                self.assertEqual(r.send.called, allowed)
+                self.assertEqual(r.confirm_quick.called, allowed)
+
+    def test_pending_quick_does_not_resubmit(self):
+        self.p.start(["dig"])
+        self.p.mark("quick_prompt quick_submit", "free_quick", "before")
+        r = self.service()
+        r.wait = Mock(return_value=("dig close", np.zeros((720, 1280, 3), np.uint8)))
+        r.v = Mock()
+        r.v.read.return_value = "0"
+        r.send = Mock()
+        with self.assertRaises(runner.Stop):
+            r.free_quick()
+        r.send.assert_not_called()
+        self.assertEqual(r.progress.effect, "free_quick")
+
+    def test_quick_checks_both_balances_without_a_counter(self):
+        for paid in ("1,550", "1,500", ""):
+            r = self.service()
+            r.wait = Mock(side_effect=[("quick_prompt quick_submit", None), (daily.REWARD, None)])
+            r.v = Mock()
+            r.v.read.side_effect = ["14,150", "14,150", "1,550", paid]
+            r.send, r.ack, r.nav = Mock(), Mock(), Mock()
+            if paid == "1,550":
+                r.confirm_quick()
+                self.assertEqual(r.send.call_args.args[0], "quick_prompt quick_submit")
+                r.ack.assert_called_once_with("free_quick")
+            else:
+                with self.assertRaises(runner.Stop):
+                    r.confirm_quick()
+                r.send.assert_not_called()
 
     def test_login_bonuses_and_delayed_notice(self):
         r = self.service()
