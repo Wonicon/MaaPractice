@@ -137,6 +137,29 @@ def execute(args):
     else:
         if target is None:
             target = connect(TECH, launch=args.launch or args.command == "resume")
+        if (args.command == "resume" and progress.pending
+                and progress.pending.get("session") == target.created
+                and (progress.effect in ("free_stone", "raid") or progress.effect.startswith("train:"))):
+            # Preserve an existing receipt in the process that submitted it.
+            import stone
+            import training
+            import raid
+            device = Device(target=target, game=TECH, folder=OUT)
+            device.align()
+            runner = Daily(device, progress)
+            receipt = device.capture()
+            if (progress.queue[:1] == ["stone"] and progress.effect == "free_stone"
+                    and runner.has(receipt, "fs_receipt")):
+                stone.confirm_receipt(runner, receipt)
+            elif (progress.queue[:1] == ["raid"] and progress.effect == "raid"
+                    and runner.has(receipt, raid.RESULT)):
+                raid.finish_result(runner, raid.RESULT)
+            elif (progress.queue[:1] == ["reinforce"] and progress.effect.startswith("train:")
+                    and runner.has(receipt, "tr_result")):
+                course = progress.effect.split(":")[1]
+                record = progress.data.get("observations", {}).get(progress.effect, {})
+                if course in training.COURSES and record.get("count") == 2:
+                    training.finish_sweep(runner, "tr_map_"+course, record["before"], record["cost"])
         if progress.pending and (not progress.pending.get("session")
                                  or progress.pending["session"] == target.created):
             if not budget:
