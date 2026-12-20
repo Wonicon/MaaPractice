@@ -128,7 +128,12 @@ class Daily(Runner):
                  "maze_result", timeout=5)
 
     def dig(self):
-        if self.progress.done("dig"):
+        if self.progress.done("free_quick"):
+            return
+        if self.progress.done("dig") or self.progress.effect == "free_quick":
+            self.nav(HOME + " quest_btn", (975, 526), "dig close", animated=True)
+            self.free_quick()
+            self.nav("dig close", (640, 650), HOME)
             return
         rule, a = self.nav(HOME + " quest_btn", (975, 526), "dig close collect",
                            "dig close dig_disabled", animated=True)
@@ -146,7 +151,41 @@ class Daily(Runner):
                 self.nav(rule, (632, 230), REWARD)
             self.ack("dig")
             self.nav(REWARD, (640, 649), "dig close")
+        self.free_quick()
         self.nav("dig close", (640, 650), HOME)
+
+    def free_quick(self):
+        time.sleep(.6)
+        _, a = self.wait("dig close")
+        remaining = self.v.read(a, (701,516,111,28), line=True)
+        if self.progress.effect == "free_quick":
+            if remaining not in ("あと2回", "あと3回"):
+                raise Stop("时短次数无法确认")
+            self.reconcile("free_quick", remaining == "あと2回")
+        if remaining != "あと3回":
+            return
+        # K-rounded balances cannot prove a zero price. Require the explicit
+        # zero and an empty prefix to its left before opening the dialog.
+        if (self.v.read(a, (722,550,28,29), line=True) != "0"
+                or a[555:574,683:727].min(axis=2).max() > 195
+                or self.v.read(a, (756,546,102,38), line=True) != "時短受取"):
+            return
+        self.send("dig close quick_free", a, (808,566), extra=[(640,549,218,30)])
+        self.confirm_quick()
+
+    def confirm_quick(self):
+        rule = "quick_prompt quick_three quick_submit"
+        _, a = self.wait(rule)
+        boxes = [(536,193,114,38), (797,193,114,38), (571,248,40,40), (855,248,40,40)]
+        x, y, u, v = [self.v.read(a, b, line=True) for b in boxes]
+        if not x or not u or x != y or u != v:
+            raise Stop("时短宝石余额无法确认")
+        self.send(rule, a, (760,649), extra=[(333,188,612,105)], effect="free_quick")
+        result, _ = self.wait(REWARD, "level rank", timeout=60)
+        if result == "level rank":
+            self.nav(result, (632,230), REWARD)
+        self.ack("free_quick")
+        self.nav(REWARD, (640,649), "dig close")
 
     def packs(self):
         self.nav(HOME + " shop_btn", (1205, 663), "sale shop_x")
