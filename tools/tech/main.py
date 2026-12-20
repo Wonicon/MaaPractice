@@ -17,6 +17,7 @@ from tech_tasks import Daily
 
 RECOVERABLE = (WaitExpired, LostGame, TimeoutError, Stalled)
 OCR = ROOT / "resource_tech/model/ocr"
+TASKS = (*STEPS, "event", "stamp")
 
 
 def evidence(device, name):
@@ -117,14 +118,14 @@ def execute(args):
     if args.command == "align":
         Device(args.launch, game=TECH, folder=OUT).align(startup=args.launch)
         return
-    progress = Progress(OUT, steps=STEPS)
+    progress = Progress(OUT, steps=TASKS)
     if args.command == "resume" and not progress.queue:
         print("没有待恢复的任务")
         return
     for name in ("det.onnx", "rec.onnx", "keys.txt"):
         if not (OCR / name).is_file() or not (OCR / name).stat().st_size:
             raise Stop(f"缺少 OCR 模型文件 {OCR / name}，未启动或终止游戏")
-    if args.command in STEPS or args.command == "daily":
+    if args.command in TASKS or args.command == "daily":
         progress.start(STEPS if args.command == "daily" else [args.command])
 
     target = unique(TECH)
@@ -150,9 +151,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Techcronoss 日常与进度恢复，默认仅校准窗口",
         epilog="daily 按顺序执行 " + " → ".join(STEPS)
-               + "。resume 继续未完成的任务。restart 会强制结束已核实的游戏进程，通过 DMM 重开并续跑。")
+               + "。event 单独执行第二格季节活动。stamp 单独执行末格集章活动。"
+                 "resume 继续未完成的任务。restart 会强制结束已核实的游戏进程，通过 DMM 重开并续跑。")
     parser.add_argument("command", nargs="?", default="align",
-                        choices=("align", "daily", "resume", "restart", *STEPS))
+                        choices=("align", "daily", "resume", "restart", *TASKS))
     parser.add_argument("--launch", action="store_true", help="未运行时通过 DMM 启动")
     parser.add_argument("--restarts", type=int, default=1, choices=range(4),
                         help="本次运行最多自动重启几次，0 禁用。手动 restart 另计")
