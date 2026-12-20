@@ -66,6 +66,9 @@ class Vision:
             return cv2.minMaxLoc(cv2.matchTemplate(gray, self.logo, 5))[1] > .74
         rect, bits, colors = self.anchors[name]
         actual, avg = fingerprint(image, rect)
+        if name == "score" and self.match(image, "ranking"):
+            # The score heading is translucent over the winning character.
+            return (int(actual, 16) ^ int(bits, 16)).bit_count() <= 18
         return (max(abs(a-b) for a, b in zip(avg, colors)) <= 14 and
                 (int(actual, 16) ^ int(bits, 16)).bit_count() <= 12)
 

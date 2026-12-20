@@ -183,6 +183,19 @@ def execute(args):
         launch = args.launch or args.command == "resume"
         if progress.pending and (not progress.pending.get("session")
                                  or (target and progress.pending["session"] == target.created)):
+            if (args.command == "resume" and target and progress.queue[:1] == ["drills"]
+                    and progress.pending.get("session") == target.created
+                    and (progress.effect or "").startswith("exercise:")):
+                d = Device(target=target)
+                d.align()
+                r = Daily(d, progress)
+                if r.has(d.capture(), "score next"):
+                    r.nav("score next", (1156, 667), "exercise house", timeout=30)
+                    count, _ = r.exercise_count()
+                    if progress.effect != f"exercise:{count+1}":
+                        raise Stop("演习结算与余次不符")
+                    r.ack(f"exercise:{count}")
+                    return run(r, budget=args.restarts)
             if (args.command == "resume" and target and progress.queue[:1] == ["maze"]
                     and (progress.effect or "").startswith("maze:")):
                 d = Device(target=target)
