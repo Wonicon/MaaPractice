@@ -46,6 +46,8 @@ def score(a, name, roi):
 
 class Daily(Runner):
     def match(self, a, name):
+        if name == "goods_btn":
+            return super().match(a, name) or super().match(a, name + "_alt")
         if name == "exp_home":
             return score(a, "tech_expedition_home", (90, 600, 105, 120)) > .9
         if name in ("collect", "collect_off"):
