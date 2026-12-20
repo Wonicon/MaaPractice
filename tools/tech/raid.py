@@ -13,6 +13,7 @@ POWER = (925, 162, 95, 33)
 COST = (1123, 628, 67, 32)
 CHALLENGE = (1104, 542, 107, 63)
 PREP = "quick create_room strength85"
+RESULT = "result_home ev_result ev_toboard"
 ROOM_POWER = (1120, 222, 99, 34)
 QUICK = ((1109, 582, 140, 46), (1120, 622, 117, 41))
 
@@ -91,7 +92,8 @@ def check_debit(r):
     info = p.data["observations"]["raid"]
     if (p.effect != "raid" or info["cost"] != 3 or info["power"] != 85000):
         raise Stop("团本提交与检查点不符")
-    _, a = r.wait(LIST)
+    # The board can briefly show a placeholder balance before LOADING.
+    _, a = r.wait(LIST, settle=2)
     count = balance(r, a)
     time.sleep(.4)
     if count != balance(r, r.wait(LIST)[1]):
@@ -121,10 +123,19 @@ def raid(r):
     if not challenge(r):
         return
     quick_match(r)
-    # A full matching room and auto-battle require no input. Only leave via Home.
-    result = "result_home rematch"
-    r.wait(result, timeout=360)
+    result, _ = r.wait(RESULT, "result_home rematch", timeout=360)
+    finish_result(r, result)
+
+
+def finish_result(r, result):
+    p = r.progress
+    if p.effect != "raid" or not p.data["observations"]["raid"].get("matching"):
+        raise Stop("缺少普通团本匹配记录")
     p.record("raid", dict(p.data["observations"]["raid"], result=True))
+    if result == RESULT:
+        r.nav(result, (1040, 623), LIST, timeout=50)
+        check_debit(r)
+        return
     r.nav(result, (141, 641), "home", timeout=50)
     r.nav("home quest_btn", (724, 668), RAID_MENU, timeout=45)
     r.nav(RAID_MENU, (1158, 54), LIST, timeout=50)
