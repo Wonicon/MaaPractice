@@ -108,13 +108,23 @@ def tune(r):
     if amount:
         if not r.has(a, "tune_art_on"):
             r.nav(TUNE + " tune_max tune_art_btn", (76, 487), TUNE + " tune_art_on")
-        amount, a = ore_state(r)
-        source = TUNE + " tune_max tune_art_on art_physical art_attack art_insert art_ore"
-        if not r.has(a, source):
-            raise Stop("未确认物理攻击力投入，保留迷宫现场")
-        box = (1103, 231, 55, 36)
-        cost = r.integer(a, box)
-        amount, a = spend(r, source, a, (1117, 219), box, amount, cost)
+        base = TUNE + " tune_max tune_art_on art_physical art_attack"
+        for _ in range(4):
+            amount, a = ore_state(r)
+            if not amount:
+                break
+            # At the level threshold the same slot offers 最大強化 for only
+            # part of the balance. Re-read its button and cost after leveling.
+            source = base + " art_upgrade art_upgrade_ore"
+            if not r.has(a, source):
+                source = base + " art_insert art_ore"
+            if not r.has(a, source):
+                raise Stop("未确认物理攻击力投入，保留迷宫现场")
+            box = (1103, 231, 55, 36)
+            cost = r.integer(a, box)
+            amount, a = spend(r, source, a, (1117, 219), box, amount, cost)
+            if not amount:
+                break
     if amount:
         raise Stop("仍有可用矿石，拒绝丢弃")
     r.nav(TUNE, (1150, 664), START, extra=[ORE], timeout=40)
