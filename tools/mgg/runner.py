@@ -49,7 +49,7 @@ def loading_hint(image):
 WORDS = {
     "network": ((464, 344, 356, 47), "通信中にエラーが発生しました"),
     "to_title": ((551, 527, 179, 38), "タイトルに戻る"),
-    "title": ((9, 682, 144, 28), r"ID[:：]タッ?[プブ]で表示"),
+    "title": ((571, 535, 146, 36), r"ワールド\d+-\d+"),
     "notice": ((570, 39, 143, 41), "お知らせ"),
     "mail": ((104, 13, 190, 40), "プレゼントBOX"),
     "world_btn": ((14, 331, 136, 43), "ワールド共有"),
@@ -278,8 +278,8 @@ class Runner:
         if rule == "title":
             # The title movie changes behind the lettering. Check the world
             # label independently instead of comparing background pixels.
-            if not re.fullmatch(r"ワールド\d+-\d+", self.v.read(
-                    fresh, (571, 535, 146, 36), line=True)):
+            roi, pattern = WORDS["title"]
+            if not re.fullmatch(pattern, self.v.read(fresh, roi, line=True)):
                 raise Unsent("未确认服务器标志")
         if rule != NETWORK and self.has(fresh, NETWORK):
             raise Disconnected("点击前检测到通信异常")

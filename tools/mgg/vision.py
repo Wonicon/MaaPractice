@@ -52,6 +52,13 @@ class Vision:
         return [int(y)+rect[1]+38 for y in positions]
 
     def match(self, image, name):
+        if name == "overlay_x":
+            # The white X sits directly over changing reward artwork.
+            patch = crop(image, (1218, 25, 38, 36))
+            white = cv2.inRange(patch, (239, 239, 239), (255, 255, 255))
+            bits, _ = fingerprint(image, self.anchors["relic_x"][0])
+            return (230 < cv2.countNonZero(white) < 700 and
+                    (int(bits, 16) ^ int(self.anchors["relic_x"][1], 16)).bit_count() <= 18)
         if name == "event_options":
             return bool(self.event_options(image))
         if name == "title":

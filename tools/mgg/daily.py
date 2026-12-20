@@ -15,12 +15,19 @@ ACT = "activity activity_close"
 
 class Daily(Runner):
     def lobby(self):
-        rule, _ = self.wait(HOME, "notice close", "title", timeout=90)
+        pages = (HOME, "notice close", "overlay_x")
+        rule, a = self.wait(*pages, "title", timeout=90)
         if rule == "title":
-            rule, _ = self.nav("title", (640, 625), HOME, "notice close",
-                               animated=True, timeout=150)
-        if rule == "notice close":
-            self.nav(rule, (640, 649), HOME, timeout=30)
+            rule, a = self.nav("title", (640, 625), *pages, animated=True, timeout=150)
+        for _ in range(16):
+            if rule == HOME:
+                return
+            xy = (1236, 43) if rule == "overlay_x" else (640, 649)
+            self.send(rule, a, xy, animated=rule == "overlay_x")
+            time.sleep(.9)
+            rule, a = self.wait(*pages, timeout=45)
+        if rule != HOME:
+            raise Stop("连续登录弹窗过多，暂停检查")
 
     def home(self, page):
         self.nav(page, (1089, 35), HOME, timeout=30)

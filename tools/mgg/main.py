@@ -22,7 +22,8 @@ def recover(r):
     a = r.device.capture()
     if r.has(a, NETWORK):
         raise Disconnected("通信异常")
-    if r.has(a, HOME) or r.has(a, "title") or r.has(a, "notice close"):
+    if (r.has(a, HOME) or r.has(a, "title") or r.has(a, "notice close")
+            or (r.has(a, "overlay_x") and r.v.read(a, (296, 476, 93, 34), line=True) == "DAY1")):
         r.lobby()
         return
     if r.has(a, ACT):
