@@ -20,6 +20,7 @@ LOGIN = {
 STAMP_HOME = "ev_stamp_title ev_stamp_home stamp_bright"
 BACK = {
     "fs_confirm fs_zero": (972, 71),
+    "quest_back ev_tab ev_first ev_period": (60, 650),
     STAMP_HOME: (138, 661),
     "goods goods_x": (1222, 103), "store house": (175, 667),
     "missions mission_x": (1099, 57),
@@ -51,11 +52,17 @@ class Daily(Runner):
     def match(self, a, name):
         if name in ("goods_btn", "raid_ticket"):
             return super().match(a, name) or super().match(a, name + "_alt")
+        if name == "ev_auto" and super().match(a, "story_auto_on"):
+            return True
         if name == "stamp_bright":
             # The stamp confirmation dialog leaves the underlying board visible.
             return a[35:55, 510:561].mean() > 235
         if name.startswith("ev_"):
             import season
+            if name in ("ev_wallet", "ev_cash"):
+                icon = "season_coin" if name == "ev_wallet" else "season_cash"
+                if super().match(a, icon) and season.locate(a, name[3:])[0] >= .72:
+                    return True
             return season.match(a, name[3:])
         if name == "exp_home":
             return score(a, "tech_expedition_home", (90, 600, 105, 120)) > .9

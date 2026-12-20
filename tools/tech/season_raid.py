@@ -115,7 +115,10 @@ def match_deck(r, a, balance, power, cost):
 
 
 def return_to_board(r):
-    _, result = r.wait(RESULT, timeout=420)
+    r.wait(RESULT, timeout=420)
+    # The button template matches while the result panel is still fading in.
+    time.sleep(1.2)
+    _, result = r.wait(RESULT, timeout=15)
     _, (x, y) = locate(result, "toboard")
     r.send(RESULT, result, (x, y), extra=((x-85, y-20, 170, 40),))
     r.wait(BOARD, timeout=50)

@@ -1,5 +1,5 @@
 """Season mission sidebar and event-only trades."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import re
 import time
 import unicodedata
@@ -30,6 +30,13 @@ def claimable(a):
     return a[619:657, 961:1109, 0].mean() > 223
 
 
+def selected_tab(a, row):
+    # Dark text on white can lower the green mean. Require a pink background.
+    y = min(549, 112+75*row)
+    patch = a[y-2:y+3, 170:215]
+    return ((patch[:, :, 2] > 220) & (patch[:, :, 1] < 165)).mean() > .45
+
+
 def missions(r):
     r.nav(HUB, (552, 498), PANEL)
     p = r.progress
@@ -46,7 +53,7 @@ def missions(r):
                 raise Stop("未找到红点，但无法确认一键领取已变灰")
             r.nav(PANEL, (1098, 58), HUB)
             return
-        selected = [i for i in rows if a[min(549,112+75*i), 170:191, 1].mean() < 165]
+        selected = [i for i in rows if selected_tab(a, i)]
         row = selected[0] if selected else rows[0]
         if not selected:
             y = min(130+75*row, 551)
@@ -119,25 +126,45 @@ def normalized(text):
             .replace("ガチヤ", "ガチャ"))
 
 
+def find_icon(a, item):
+    # Sold-out goods move to the end, shifting other cards across columns.
+    score, (x, y) = locate(a, item.key, (285, 145, 925, 512))
+    column = min((396, 628, 859, 1091), key=lambda cx: abs(x-cx))
+    if score < .76 or abs(x-column) > 6:
+        return None, None
+    return column, y+item.offset
+
+
 def position(a, item):
-    score, (x, y) = locate(a, item.key)
-    if score < .76 or abs(x-item.x) > 6:
+    column, y = find_icon(a, item)
+    if column != item.x:
         return None
-    return y+item.offset
+    return y
 
 
 def find(r, item):
     for _ in range(9):
         _, a = r.wait(STORE)
-        y = position(a, item)
+        column, y = find_icon(a, item)
         if y is not None and 218 <= y <= 530:
-            return y
+            return column, y
         # Break sets are below the first row. Always return to the top for jelly.
         delta = -120 if item in ITEMS[1:4] else 120
         if y is not None:
             delta = -120 if y > 530 else 120
         scroll(r, delta)
     raise Stop("交换所未定位到 "+item.name)
+
+
+def medal_matches(a, x, y):
+    score, (cx, cy) = locate(a, "medal", (x-78, y+20, 46, 42))
+    if score >= .67:
+        return True
+    # Scrolling can shift the small medal by a fraction of a pixel.
+    if score < .62 or abs(cx-(x-57)) > 2 or abs(cy-(y+40)) > 2:
+        return False
+    colour = cv2.mean(a[cy-12:cy+12, cx-12:cx+12])[:3]
+    return all(abs(u-v) <= 8 for u, v in zip(colour, (167, 128, 116)))
 
 
 def card(r, a, item, y):
@@ -147,7 +174,10 @@ def card(r, a, item, y):
     name = r.read(a, (x-96, y-15, 192, 31), line=True)
     if normalized(name) != item.name:
         raise Stop(f"商品名称不符 {item.name} / {name}")
-    value = r.read(a, (x-11, y+97, 75, 22), line=True)
+    # A tight crop can drop the second digit of 15/15. Require agreement
+    # across differently aligned crops before calculating a purchase.
+    readings = [r.read(a, (x+dx, y+97, 75, 22), line=True) for dx in (-11, -9, -7, -5, -3)]
+    value = next((v for v in readings if readings.count(v) >= 3), "")
     m = re.fullmatch(r"(\d{1,2})/(\d{1,2})", value)
     if not m or int(m[2]) != item.limit or int(m[1]) > item.limit:
         sold = normalized(r.read(a, (x-95, y+56, 190, 74)))
@@ -156,7 +186,7 @@ def card(r, a, item, y):
         raise Stop("剩余限兑次数无法确认 "+value)
     left = int(m[1])
     if left and (number(r, a, (x-9, y+24, 98, 35)) != item.price
-                 or locate(a, "medal", (x-78, y+20, 46, 42))[0] < .67
+                 or not medal_matches(a, x, y)
                  or locate(a, "trade_button", (x-39, y+60, 80, 43))[0] < .86):
         raise Stop("活动币单价、图标或兑换按钮不符")
     return left, wallet(r, a)
@@ -217,7 +247,8 @@ def exchange(r):
             if p.data["observations"][key]["remaining"]:
                 break
             continue
-        y = find(r, item)
+        column, y = find(r, item)
+        item = replace(item, x=column)
         (left, balance), a = verify(r, STORE, lambda a: card(r, a, item, y))
         if left == 0:
             continue

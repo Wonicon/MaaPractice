@@ -9,7 +9,7 @@ import time
 import cv2
 import numpy as np
 
-from tech_runtime import ASSETS, Stop, log, stable
+from tech_runtime import ASSETS, Stop, WaitExpired, log, stable
 from vision import crop
 
 UI = json.loads(Path(__file__).with_name("season_ui.json").read_text("utf8"))
@@ -98,7 +98,8 @@ def select_event(r):
     _, a = r.wait(LIST)
     # The first two date strips identify the two columns. Only the upper
     # right banner is allowed. Require the actual season label after entry.
-    date_box = (1002, 238, 179, 24)
+    # Stop before the trailing まで label, which OCR can read as a lone ま.
+    date_box = (1002, 238, 175, 24)
     date = r.read(a, date_box, line=True)
     old = r.progress.data.get("observations", {}).get("period")
     if not re.fullmatch(r"\d{4}/\d\d/\d\d\d\d:\d\d", date) or (old and old != date):
@@ -155,7 +156,20 @@ def advance(r):
     seen = set()
     for _ in range(240):
         eligible = [k for k in (MAP, *clicks) if k != prev]
-        rule, a = r.wait(*eligible, timeout=360 if prev in (SKIP, PARTY) else 70)
+        if prev == MAP:
+            try:
+                rule, a = r.wait(*eligible, timeout=10)
+            except WaitExpired:
+                # A map click can be ignored during the camera animation.
+                # Retry once only if the same NEXT marker and label remain.
+                frame = r.device.capture()
+                if (not r.overlay(frame) and r.has(frame, MAP+" ev_next")
+                        and next_stage(frame) == xy and stable(a, frame, label)
+                        and r.read(frame, label, line=True).replace("リ-", "リー") == episode):
+                    r.send(MAP+" ev_next", frame, xy, extra=(label, (x-29, 255, 58, 57)))
+                rule, a = r.wait(*eligible, timeout=70)
+        else:
+            rule, a = r.wait(*eligible, timeout=360 if prev in (SKIP, PARTY) else 70)
         if rule == MAP:
             time.sleep(1.6)
             _, a = r.wait(MAP)

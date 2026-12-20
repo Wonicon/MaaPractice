@@ -308,12 +308,34 @@ class EventReplay(unittest.TestCase):
 
 
 class Priorities(unittest.TestCase):
+    def test_white_tab_with_dark_text_is_not_selected(self):
+        import season_rewards as sr
+        a = frame()
+        a[480:500, 170:215] = 255
+        a[486:490, 170:185] = 80
+        self.assertFalse(sr.selected_tab(a, 5))
+        a[480:500, 170:215] = (140, 70, 255)
+        self.assertTrue(sr.selected_tab(a, 5))
+
+    def test_shifted_card_and_dropped_quantity_digit(self):
+        import season_rewards as sr
+        r = Mock()
+        item = sr.ITEMS[1]
+        with patch.object(sr, "locate", return_value=(.91, (396, 365))):
+            x, y = sr.find_icon(None, item)
+            self.assertEqual((x, y), (396, 448))
+            self.assertIsNone(sr.position(None, item))
+            item = sr.replace(item, x=x)
+            r.read.side_effect = [item.name, "1/15", "", "15/15", "15/15", "15/15", "300"]
+            with patch.object(sr, "wallet", return_value=1936):
+                self.assertEqual(sr.card(r, None, item, y), (15, 1936))
+
     def test_complete_each_tier_before_the_next(self):
         import season_rewards as sr
         r = Mock()
         r.progress.pending = None
         r.progress.done.return_value = False
-        with patch.object(sr.time, "sleep"), patch.object(sr, "find", return_value=326), \
+        with patch.object(sr.time, "sleep"), patch.object(sr, "find", return_value=(396, 326)), \
                 patch.object(sr, "verify", side_effect=[
                     ((0, 4760), None), ((15, 4760), None), ((15, 260), None)]), \
                 patch.object(sr, "trade", side_effect=[15, 2]) as trade:
@@ -326,7 +348,7 @@ class Priorities(unittest.TestCase):
         r = Mock()
         r.progress.pending = None
         r.progress.done.return_value = False
-        with patch.object(sr.time, "sleep"), patch.object(sr, "find", return_value=326), \
+        with patch.object(sr.time, "sleep"), patch.object(sr, "find", return_value=(396, 326)), \
                 patch.object(sr, "verify", return_value=((4, 760), None)), \
                 patch.object(sr, "trade") as trade:
             sr.exchange(r)
