@@ -5,7 +5,7 @@ import time
 import cv2
 
 from circle_tasks import DAY, MAZE, find_card
-from runner import Stop, WaitExpired, log
+from runner import Stop, Unsent, WaitExpired, log
 from vision import crop
 
 START = "maze maze_start house"
@@ -135,7 +135,7 @@ def choice(r, a):
     for y in r.v.event_options(a):
         roi = (608, y-22, 527, 43)
         label = r.v.read(a, roi)
-        if label and not re.search(r"購入|消費|ジェム|支払|交換|鉱|売却", label):
+        if label and not re.search(r"購入|消費|ジェム|支払|交換|鉱|売却|捧げ|失う|渡す", label):
             log("maze_choice", text=label)
             return (1090, y), [roi, (1167, y-38, 98, 88)]
     raise Stop("未能确认迷宫事件选项")
@@ -144,6 +144,7 @@ def choice(r, a):
 def travel(r):
     if not (r.progress.effect or "").startswith("maze:"):
         raise Stop("没有在途的探索，未操作")
+    unsent = 0
     for _ in range(75):
         rule, a = r.wait(*ACTIVE, timeout=180)
         if rule == TUNE:
@@ -161,6 +162,11 @@ def travel(r):
             r.progress.record("maze_floor", floor)
             xy = (1152, 659) if rule == ROUTE else (275, 275)
         elif rule == "event_options":
+            # SELECT can appear before the labels and the other rows slide in.
+            time.sleep(.8)
+            a = r.device.capture()
+            if not r.has(a, rule):
+                continue
             xy, extra = choice(r, a)
         else:
             xy = {GET: (1236, 43), REPORT: (1156, 664), RESULT: (1142, 679),
@@ -168,7 +174,17 @@ def travel(r):
         # All transitions below are local to a running maze. A missed legacy
         # click can be retried only if the same underlying panel is still there.
         for attempt in range(2):
-            r.send(rule, a, xy, extra=extra)
+            try:
+                r.send(rule, a, xy, extra=extra)
+            except Unsent:
+                if unsent >= 2:
+                    raise
+                # No input was submitted. Re-evaluate the entire page, including
+                # any relic overlay that appeared above the event's Next button.
+                unsent += 1
+                time.sleep(.6)
+                break
+            unsent = 0
             until = time.monotonic()+10
             while time.monotonic() < until:
                 time.sleep(.3)
