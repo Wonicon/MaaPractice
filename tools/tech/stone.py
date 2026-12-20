@@ -8,7 +8,8 @@ import cv2
 from tech_runtime import ROOT, Stop, log
 
 HOME = "home shop_btn"
-STORE = "store goods_btn house"
+STORE = "store house"
+STORE_ENTRY = STORE + " goods_btn"
 GOODS = "goods goods_x"
 DAILY = GOODS + " fs_daily"
 NAME = "デイリー無料ミラクルストーン"
@@ -17,6 +18,7 @@ TITLE = (589, 55, 104, 36)
 ITEM = (490, 109, 305, 34)
 BUY = (745, 609, 59, 26)
 ZERO = (803, 636, 23, 19)
+ZERO_PADDED = (803, 635, 24, 24)
 EFFECT = "free_stone"
 
 
@@ -66,7 +68,10 @@ def match(name, image):
 
 def _verify(r, image, expected):
     for roi, text in expected:
-        if r.read(image, roi, line=True) != text:
+        value = r.read(image, roi, line=True)
+        if roi == ZERO and not value:
+            value = r.read(image, ZERO_PADDED, line=True)
+        if value != text:
             raise Stop(f"免费石头未核实「{text}」，已停止")
 
 
@@ -85,13 +90,29 @@ def _buy(r, rule, image, position):
         raise Stop("未核实 DMM 价格为 0，未购买")
     _verify(r, dialog, [(TITLE, "購入確認"), (ITEM, NAME), (BUY, "購入"), (ZERO, "0")])
     r.send("fs_confirm fs_zero", dialog, (752, 632),
-           extra=[TITLE, ITEM, BUY, ZERO], effect=EFFECT)
+           extra=[TITLE, ITEM, BUY, ZERO_PADDED], effect=EFFECT)
 
     r.wait("fs_receipt", timeout=60)
     time.sleep(.35)
     _, receipt = r.wait("fs_receipt")
+    confirm_receipt(r, receipt)
+
+
+def _balance(r, receipt, roi):
+    value = r.read(receipt, roi, line=True)
+    if not value:
+        # Small balances leave a wide blank margin in the fixed-width field.
+        left, top, width, height = roi
+        field = receipt[top:top+height, left:left+width]
+        x, y, w, h = cv2.boundingRect(cv2.inRange(field, (0, 0, 0), (149, 149, 149)))
+        if 12 <= h <= 27 and 3 <= w < width:
+            value = r.read(receipt, (left+x-7, top+y-6, w+14, h+12), line=True)
+    return value.replace(",", "")
+
+
+def confirm_receipt(r, receipt):
     _verify(r, receipt, [((587, 114, 105, 32), "購入完了"), ((475, 209, 57, 36), "無償")])
-    values = [r.read(receipt, roi, line=True).replace(",", "")
+    values = [_balance(r, receipt, roi)
               for roi in ((596, 211, 106, 36), (735, 210, 109, 36))]
     if (not all(re.fullmatch(r"[0-9]{1,8}", value) for value in values)
             or int(values[1]) - int(values[0]) != 10):
@@ -113,8 +134,8 @@ def stone(r):
         r.ack("unconfirmed after reconnect")
         progress.record(EFFECT, "unconfirmed; no second purchase")
         return
-    r.nav(HOME, (1095, 667), STORE, timeout=35)
-    r.nav(STORE, (292, 466), GOODS)
+    r.nav(HOME, (1095, 667), STORE_ENTRY, timeout=35)
+    r.nav(STORE_ENTRY, (292, 466), GOODS)
     for rule in (GOODS, DAILY):
         time.sleep(.55)
         _, image = r.wait(rule)
@@ -130,5 +151,6 @@ def stone(r):
         progress.record(EFFECT, "skipped: no visible free stone")
         log("skipped", task="stone", reason="未见可核实的免费石头")
         break
+    # 商品購入 changes once claimed. Returning only needs the shop and Home.
     r.nav(GOODS, (1222, 103), STORE)
     r.nav(STORE, (172, 665), "home", timeout=35)

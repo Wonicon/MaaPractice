@@ -19,8 +19,9 @@ LOGIN = {
 }
 STAMP_HOME = "ev_stamp_title ev_stamp_home stamp_bright"
 BACK = {
+    "fs_confirm fs_zero": (972, 71),
     STAMP_HOME: (138, 661),
-    "goods goods_x": (1222, 103), "store goods_btn house": (175, 667),
+    "goods goods_x": (1222, 103), "store house": (175, 667),
     "missions mission_x": (1099, 57),
     "mission_reward mission_ok": (638, 526),
     "ticket_reward loot_ok": (639, 528),
@@ -137,7 +138,7 @@ class Daily(Runner):
             else:
                 xy = LOGIN[rule][2] if rule in LOGIN else BACK[rule]
                 self.send(rule, a, xy)
-                if rule == STAMP_HOME:
+                if rule in (STAMP_HOME, "store house"):
                     self.wait("home", timeout=50)
                     return
                 time.sleep(1)
