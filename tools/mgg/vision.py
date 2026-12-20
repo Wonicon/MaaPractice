@@ -52,6 +52,8 @@ class Vision:
         return [int(y)+rect[1]+38 for y in positions]
 
     def match(self, image, name):
+        if name == "explore_status" and self.match(image, "helper_status"):
+            return True
         if name == "overlay_x":
             # The white X sits directly over changing reward artwork.
             patch = crop(image, (1218, 25, 38, 36))
