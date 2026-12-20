@@ -29,6 +29,7 @@ class Disconnected(Stop):
 
 
 NETWORK = "network to_title"
+PREVIOUS_RANK = "rank_result overlay_x previous_rank"
 LOADING = (515, 570, 251, 44)
 
 
@@ -84,6 +85,7 @@ WORDS = {
     "score": ((440, 174, 166, 44), "ダメージ集計"),
     "next": ((1102, 643, 103, 47), "次へ"),
     "exercise": ((104, 13, 110, 42), "戦術演習"),
+    "previous_rank": ((304, 278, 379, 61), "前回ランク確定"),
     "exercise_btn": ((946, 446, 134, 33), "戦術演習"),
     "circle_btn": ((490, 669, 115, 29), "サークル"),
     "circle": ((103, 13, 112, 42), "サークル"),
@@ -147,7 +149,7 @@ WORDS = {
 
 # Recognize these prompts before borrowing the mouse. Compare the actual
 # glyphs on the last frame, ignoring the moving background behind them.
-ANIMATED_TEXT = {"draw_team"}
+ANIMATED_TEXT = {"draw_team", "previous_rank"}
 
 
 def log(event, **fields):
@@ -351,7 +353,12 @@ class Runner:
         deadline = time.monotonic() + 40
         previous = None
         while time.monotonic() < deadline:
-            _, a = self.wait(rule, timeout=max(.1, deadline-time.monotonic()))
+            pages = (rule, PREVIOUS_RANK) if rule == "exercise house" else (rule,)
+            page, a = self.wait(*pages, timeout=max(.1, deadline-time.monotonic()))
+            if page == PREVIOUS_RANK:
+                self.nav(page, (1236, 43), rule, animated=True)
+                previous = None
+                continue
             text = self.v.read(a, roi, line=True)
             if re.fullmatch("本日あと[0-5]回", text) and text == previous:
                 return remaining(text), a

@@ -12,7 +12,7 @@ from daily import ACT, HOME, QUEST, Daily
 from device import Device, LostGame, OUT, ROOT, Stalled
 from lifecycle import check_cancel, restart, unique
 from progress import Progress, STEPS
-from runner import Disconnected, NETWORK, Stop, WaitExpired, log
+from runner import Disconnected, NETWORK, PREVIOUS_RANK, Stop, WaitExpired, log
 
 RECOVERABLE = (Disconnected, WaitExpired, LostGame, TimeoutError, Stalled)
 
@@ -25,6 +25,10 @@ def recover(r):
     if (r.has(a, HOME) or r.has(a, "title") or r.has(a, "notice close")
             or (r.has(a, "overlay_x") and r.v.read(a, (296, 476, 93, 34), line=True) == "DAY1")):
         r.lobby()
+        return
+    if r.has(a, PREVIOUS_RANK):
+        r.nav(PREVIOUS_RANK, (1236, 43), "exercise house", animated=True)
+        r.home("exercise house")
         return
     if r.has(a, ACT):
         r.nav(ACT, (402, 649), QUEST)

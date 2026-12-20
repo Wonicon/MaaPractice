@@ -5,7 +5,7 @@ import time
 import circle_shop
 import maze
 from circle_tasks import DAY, WEEK, scan_drills
-from runner import Runner, Stop, log
+from runner import PREVIOUS_RANK, Runner, Stop, log
 
 HOME = "gift mission"
 QUEST = "quest activity_btn house"
@@ -241,7 +241,7 @@ class Daily(Runner):
         if any(k.startswith("exercise:") for k in self.progress.data["verified"]):
             raise Stop("本轮演习已有扣次记录，社团尚未更新，未重复出击")
         self.quest()
-        self.nav(QUEST + " exercise_btn", (1008, 433), "exercise house", timeout=35)
+        self.nav(QUEST + " exercise_btn", (1008, 433), "exercise house", PREVIOUS_RANK, timeout=35)
         played = self.exercise(need)
         self.home("exercise house")
         if played:
