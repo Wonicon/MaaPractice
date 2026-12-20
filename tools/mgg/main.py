@@ -11,7 +11,7 @@ from maa.library import Library
 import maze
 from daily import ACT, HOME, QUEST, REWARD, Daily
 from device import Device, LostGame, OUT, ROOT, Stalled
-from lifecycle import check_cancel, restart, unique
+from lifecycle import check_cancel, close_completed, close_options, restart, unique
 from progress import Progress, STEPS
 from runner import Disconnected, NETWORK, PREVIOUS_RANK, Stop, WaitExpired, log
 
@@ -102,6 +102,8 @@ def run(r, *, fresh=False, budget=1):
             r.wait(HOME)
             progress.finish()
             log("done", task=step)
+            if not progress.queue:
+                return r.device if progress.data.get("close_game") is True else None
             soft_retries = reconnects = 0
             continue
         except RECOVERABLE as exc:
@@ -158,8 +160,7 @@ def execute(args):
     for name in ("det.onnx", "rec.onnx", "keys.txt"):
         if not (ROOT / "resource/model/ocr" / name).is_file():
             raise FileNotFoundError(f"缺少 OCR 模型文件 {name}，未启动或终止游戏")
-    if args.command in STEPS or args.command == "daily":
-        progress.start(STEPS if args.command == "daily" else [args.command])
+    progress.prepare(args.command, STEPS, args.close_game)
     target = unique()
     fresh = target is None
     if args.command == "check-drills":
@@ -215,7 +216,7 @@ def execute(args):
     if args.command == "relic":
         r.relic()
         return
-    run(r, fresh=fresh, budget=args.restarts)
+    return run(r, fresh=fresh, budget=args.restarts)
 
 
 def main():
@@ -224,6 +225,7 @@ def main():
                         choices=("align", "daily", "resume", "restart", "relic",
                                  "check-drills", *STEPS))
     parser.add_argument("--launch", action="store_true", help="未运行时通过 DMM 启动")
+    close_options(parser)
     parser.add_argument("--restarts", type=int, default=1, choices=range(4),
                         help="本次运行最多自动重启几次，0 禁用")
     args = parser.parse_args()
@@ -231,7 +233,7 @@ def main():
     if win32api.GetLastError() == 183:
         raise Stop("已有 MGG 客户端在运行")
     try:
-        execute(args)
+        close_completed(execute(args), log)
     finally:
         mutex.Close()
 

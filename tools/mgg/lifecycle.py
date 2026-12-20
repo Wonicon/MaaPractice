@@ -6,6 +6,7 @@ from pathlib import Path
 import time
 
 import win32api
+import win32con
 import win32event
 import win32gui as gui
 import win32process
@@ -115,16 +116,50 @@ def connect(game=MGG, *, launch=False, timeout=None):
         time.sleep(.75)
 
 
-def terminate(target, game=MGG):
-    """Use the same handle for the identity check, termination and exit wait."""
+def close_options(parser):
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--close-game", dest="close_game", action="store_true",
+                       help="任务成功后关闭游戏（daily 默认开启）")
+    group.add_argument("--keep-open", dest="close_game", action="store_false",
+                       help="任务成功后保留游戏窗口")
+    parser.set_defaults(close_game=None)
+
+
+def close_completed(device, log):
+    """Run outside the recovery loop so a close failure cannot replay a task."""
+    if device is None:
+        return
+    try:
+        mode = device.close_game()
+    except Exception as exc:
+        log("close_failed", pid=device.pid, reason=str(exc))
+        raise RuntimeError("任务已完成，但未能确认游戏退出") from exc
+    log("game_closed", pid=device.pid, mode=mode)
+
+
+def terminate(target, game=MGG, *, graceful=False):
+    """Use the same handle for identity checks, shutdown and exit wait."""
     handle = win32api.OpenProcess(0x1000 | 0x100000 | 1, False, target.pid)
     try:
         if (identity(handle, target.hwnd, target.pid) != target or unique(game) != target
                 or win32event.WaitForSingleObject(handle, 0) != win32event.WAIT_TIMEOUT):
             raise RuntimeError("目标身份发生变化，取消终止")
+        if graceful:
+            check_cancel()
+            gui.PostMessage(target.hwnd, win32con.WM_CLOSE, 0, 0)
+            for _ in range(60):
+                if win32event.WaitForSingleObject(handle, 250) == win32event.WAIT_OBJECT_0:
+                    return "normal"
+                check_cancel()
+            # A modal exit prompt may keep Unity alive. Never target a new
+            # window or a replacement game started during the grace period.
+            if unique(game) != target:
+                raise RuntimeError("退出期间窗口发生变化，取消强制关闭")
+        check_cancel()
         win32api.TerminateProcess(handle, 1)
         if win32event.WaitForSingleObject(handle, 15000) != win32event.WAIT_OBJECT_0:
-            raise TimeoutError("原进程尚未退出，取消重启")
+            raise TimeoutError("游戏进程尚未退出")
+        return "forced"
     finally:
         handle.Close()
 

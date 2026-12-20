@@ -63,7 +63,16 @@ class Progress:
         self.data["updated"] = time.time()
         atomic_json(self.path, self.data)
 
-    def start(self, queue):
+    def prepare(self, command, daily_steps, close_game):
+        if command == "daily" or command in self.steps:
+            daily = command == "daily"
+            self.start(daily_steps if daily else [command],
+                       close_game=daily if close_game is None else close_game)
+        elif command in ("resume", "restart") and self.queue and close_game is not None:
+            self.data["close_game"] = close_game
+            self.save()
+
+    def start(self, queue, *, close_game=False):
         if self.pending:
             raise RuntimeError("有待核实操作，请使用 resume")
         queue = list(queue)
@@ -72,6 +81,7 @@ class Progress:
         if self.queue:
             atomic_json(self.path.with_name("previous.json"), self.data)
         self.data = self.initial(queue)
+        self.data["close_game"] = close_game
         self.save()
 
     def done(self, effect):
