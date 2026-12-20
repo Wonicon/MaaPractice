@@ -10,7 +10,7 @@ import win32api
 import win32event
 from maa.library import Library
 
-from daily import ACT, HOME, QUEST, REWARD, Daily
+from daily import ACT, HOME, LOGIN_BONUSES, QUEST, REWARD, Daily
 from device import Device, LostGame, OUT, ROOT, Stalled
 from lifecycle import check_cancel, close_completed, close_options, restart, unique
 from progress import Progress, STEPS
@@ -24,7 +24,7 @@ def recover(r):
     a = r.device.capture()
     if r.has(a, NETWORK):
         raise Disconnected("通信异常")
-    if (r.has(a, HOME) or r.has(a, "title") or r.has(a, "notice close")
+    if (r.has(a, HOME) or r.has(a, "title") or any(r.has(a, key) for key in LOGIN_BONUSES)
             or (r.progress.queue[:1] == ["mail"] and not r.progress.pending and r.has(a, REWARD))
             or (r.has(a, "overlay_x") and r.v.read(a, (296, 476, 93, 34), line=True) == "DAY1")):
         r.lobby()

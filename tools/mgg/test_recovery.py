@@ -37,6 +37,17 @@ class RecoveryTests(unittest.TestCase):
         r.device = SimpleNamespace(target=SimpleNamespace(created="after"))
         return r
 
+    def test_login_bonuses_and_delayed_notice(self):
+        r = self.service()
+        r.wait = Mock(side_effect=[(page, None) for page in (
+            "pickup_login pickup_x", "monthly_calendar monthly_login pickup_x",
+            "gem_pass gem_pass_x", daily.REWARD, daily.HOME, "notice close",
+            daily.HOME, daily.HOME)])
+        r.send = Mock()
+        r.lobby()
+        self.assertEqual([c.args[2] for c in r.send.call_args_list],
+                         [(1236, 42), (1236, 42), (1250, 30), (640, 649), (640, 649)])
+
     def test_upgrade_and_atomicity(self):
         self.p.path.write_text('["drills","mission"]')
         self.folder.joinpath("pending.json").write_text('{"effect":"exercise:2"}')

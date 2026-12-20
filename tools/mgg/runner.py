@@ -438,7 +438,8 @@ class Runner:
                 raise Stop("演习余次已扣除，禁止重复出击")
             page = "exercise prepare"
             if not self.has(a, page):
-                raise Stop("出击准备不可用")
+                # The remaining count settles before the button lights up.
+                self.wait(page, timeout=12)
             rule, _ = self.nav(page, (1163, 588), "battle attack",
                                extra=[(1068, 525, 195, 42)])
             roi = (1078, 620, 173, 34)

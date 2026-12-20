@@ -8,6 +8,12 @@ from circle_tasks import DAY, WEEK, scan_drills
 from runner import PREVIOUS_RANK, Runner, Stop, log
 
 HOME = "gift mission"
+LOGIN_BONUSES = {
+    "pickup_login pickup_x": (1236, 42),
+    "monthly_calendar monthly_login pickup_x": (1236, 42),
+    "gem_pass gem_pass_x": (1250, 30),
+    "notice close": (640, 649),
+}
 QUEST = "quest activity_btn house"
 REWARD = "received ok"
 ACT = "activity activity_close"
@@ -15,14 +21,17 @@ ACT = "activity activity_close"
 
 class Daily(Runner):
     def lobby(self):
-        pages = (HOME, "notice close", "overlay_x", REWARD)
+        pages = (*LOGIN_BONUSES, "overlay_x", REWARD, HOME)
         rule, a = self.wait(*pages, "title", timeout=90)
         if rule == "title":
             rule, a = self.nav("title", (640, 625), *pages, animated=True, timeout=150)
         for _ in range(16):
             if rule == HOME:
-                return
-            xy = (1236, 43) if rule == "overlay_x" else (640, 649)
+                time.sleep(1.5)
+                rule, a = self.wait(*pages, timeout=15)
+                if rule == HOME:
+                    return
+            xy = LOGIN_BONUSES.get(rule, (1236, 43) if rule == "overlay_x" else (640, 649))
             self.send(rule, a, xy, animated=rule == "overlay_x")
             time.sleep(.9)
             rule, a = self.wait(*pages, timeout=45)
