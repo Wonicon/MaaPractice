@@ -75,7 +75,12 @@ class Daily(Runner):
         if name == "ticket_btn":
             return score(a, "tech_tickets", (1051, 520, 100, 83)) > .9
         if name in LOGIN:
-            img, roi, _ = LOGIN[name]
+            img, roi, (x, y) = LOGIN[name]
+            if name in ("news_next", "news_close"):
+                # Normalized matching also accepts dimmed buttons. The blank
+                # area left of the label is white when enabled, grey (~185) otherwise.
+                if min(cv2.mean(a[y-10:y+10, x-40:x-25])[:3]) < 220:
+                    return False
             return score(a, img, roi) > .91
         return super().match(a, name)
 

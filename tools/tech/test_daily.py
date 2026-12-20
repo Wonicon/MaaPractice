@@ -13,7 +13,25 @@ from device import check_job
 from progress import Progress
 from replay import Replay
 import tech_runtime as rt
-from tech_tasks import Daily
+from tech_tasks import Daily, LOGIN, template
+
+
+class NewsButtons(TestCase):
+    def test_enabled_buttons_only(self):
+        import numpy as np
+
+        runner = Daily.__new__(Daily)
+        for name in ("news_next", "news_close"):
+            img, _, (x, y) = LOGIN[name]
+            button = template(img)
+            h, w = button.shape[:2]
+            for level in (185, 255):
+                with self.subTest(name=name, level=level):
+                    frame = np.full((720, 1280, 3), level, np.uint8)
+                    frame[y-12:y-12+h, x-55:x-55+w] = cv2.convertScaleAbs(
+                        button, alpha=level / 255)
+                    self.assertEqual(runner.match(frame, name), level == 255)
+            self.assertFalse(runner.match(np.full_like(frame, 255), name))
 
 
 @skipUnless((rt.OUT/"week_after.png").is_file(), "local daily run unavailable")
