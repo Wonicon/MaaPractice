@@ -179,6 +179,10 @@ class Daily(Runner):
                 raise Stop("列表价格不明确")
             self.send(page + " free_card", a, (350, 461))
             rule, a = self.wait("buy free buy_btn cancel")
+            # Some clients report all dialog anchors before the opening
+            # animation has settled. Re-read the contents after it finishes.
+            time.sleep(.6)
+            rule, a = self.wait(rule)
             price = (632, 402, 74, 44)
             item = (476, 123, 330, 38)
             name = self.v.read(a, item)

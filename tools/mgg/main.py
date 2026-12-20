@@ -29,6 +29,13 @@ def recover(r):
         r.nav(ACT, (402, 649), QUEST)
         r.home(QUEST)
         return
+    if r.has(a, "buy free buy_btn cancel"):
+        # A free-pack dialog can be left open when the pre-click guard rejects
+        # a changing frame. Cancel it before re-entering the current task.
+        r.nav("buy free buy_btn cancel", (522, 649), "shop pack_on daily",
+              "shop pack_on weekly", "shop pack_on monthly")
+        r.home("shop house")
+        return
     for rule in ("dig close", "sale shop_x"):
         if r.has(a, rule):
             r.nav(rule, (640, 650) if rule == "dig close" else (1236, 43), HOME)
