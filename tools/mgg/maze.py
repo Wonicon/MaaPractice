@@ -10,6 +10,7 @@ from vision import crop
 
 START = "maze maze_start house"
 FORMATION = "maze_formation maze_team house"
+ENTRY_REWARD = "received ok"
 GET = "relic_get relic_x"
 ROUTE = "route route_btn maze_relic_header"
 PICK = "relic_choice maze_relic_header"
@@ -177,11 +178,15 @@ def travel(r):
 def enter(r, card, current):
     effect = f"maze:{current}"
     card.challenge(r, MAZE)
-    rule, _ = r.wait(START, "received ok", *ACTIVE, timeout=50)
-    if rule == "received ok":
+    rule, _ = r.wait(START, ENTRY_REWARD, *ACTIVE, timeout=50)
+    if rule == ENTRY_REWARD:
         rule, _ = r.nav(rule, (640, 649), START, timeout=40)
     if rule == START:
-        _, a = r.nav(START, (1140, 594), FORMATION, timeout=40)
+        # The daily entry reward may arrive after the maze page first matches.
+        page, a = r.nav(START, (1140, 594), FORMATION, ENTRY_REWARD, timeout=40)
+        if page == ENTRY_REWARD:
+            r.nav(ENTRY_REWARD, (640, 649), START, timeout=40)
+            _, a = r.nav(START, (1140, 594), FORMATION, timeout=40)
         area = (705, 140, 157, 42)
         if not re.fullmatch(r"エリア[0-9]+", r.v.read(a, area, line=True)):
             raise Stop("未确认迷宫区域")

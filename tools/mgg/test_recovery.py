@@ -11,6 +11,7 @@ import circle_shop
 import legacy
 import lifecycle
 import main
+import maze
 import runner
 from progress import Progress
 
@@ -265,6 +266,24 @@ class RecoveryTests(unittest.TestCase):
         r.v.match.return_value = False
         r.v.read.side_effect = ["D:9ッブで表示"]
         self.assertFalse(r.word_matches(None, "title", roi, pattern))
+
+    def test_delayed_maze_entry_reward_is_closed_before_exploration(self):
+        self.p.start(["maze"])
+        r = self.service()
+        frame = object()
+        r.wait = Mock(return_value=(maze.START, None))
+        r.nav = Mock(side_effect=[(maze.ENTRY_REWARD, None), (maze.START, None),
+                                  (maze.FORMATION, frame), (maze.DAY, None)])
+        r.send = Mock()
+        r.v = Mock()
+        r.v.read.return_value = "エリア01"
+        with patch.object(maze, "travel") as travel:
+            maze.enter(r, Mock(), 0)
+        self.assertIn(maze.ENTRY_REWARD, r.nav.call_args_list[0].args)
+        self.assertEqual(r.nav.call_args_list[1].args[:2], (maze.ENTRY_REWARD, (640, 649)))
+        r.send.assert_called_once_with(maze.FORMATION, frame, (1161, 676),
+                                       extra=[(705, 140, 157, 42)], effect="maze:0")
+        travel.assert_called_once_with(r)
 
     def test_reused_pid_rejected(self):
         binding = lifecycle.Binding(5, 7, Path("game.exe"), "first")

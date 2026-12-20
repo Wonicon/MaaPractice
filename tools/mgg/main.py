@@ -4,6 +4,7 @@ from tempfile import TemporaryDirectory
 import time
 
 import cv2
+import maze
 import win32api
 import win32event
 from maa.library import Library
@@ -35,6 +36,11 @@ def recover(r):
         r.nav("buy free buy_btn cancel", (522, 649), "shop pack_on daily",
               "shop pack_on weekly", "shop pack_on monthly")
         r.home("shop house")
+        return
+    if (r.progress.queue and r.progress.queue[0] == "maze" and not r.progress.pending
+            and r.progress.data["last_ui"] == maze.START and r.has(a, maze.ENTRY_REWARD)):
+        r.nav(maze.ENTRY_REWARD, (640, 649), maze.START)
+        r.home(maze.START)
         return
     for rule in ("dig close", "sale shop_x"):
         if r.has(a, rule):
