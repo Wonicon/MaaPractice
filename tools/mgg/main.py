@@ -8,7 +8,8 @@ import win32api
 import win32event
 from maa.library import Library
 
-from daily import ACT, HOME, QUEST, Daily
+import maze
+from daily import ACT, HOME, QUEST, REWARD, Daily
 from device import Device, LostGame, OUT, ROOT, Stalled
 from lifecycle import check_cancel, restart, unique
 from progress import Progress, STEPS
@@ -29,6 +30,11 @@ def recover(r):
     if r.has(a, PREVIOUS_RANK):
         r.nav(PREVIOUS_RANK, (1236, 43), "exercise house", animated=True)
         r.home("exercise house")
+        return
+    if (r.progress.queue[:1] == ["maze"] and not r.progress.pending and r.has(a, REWARD)
+            and r.v.read(a, (104, 13, 134, 42), line=True) == "メイズ探索"):
+        r.nav(REWARD, (640, 649), "maze house")
+        r.home("maze house")
         return
     if r.has(a, ACT):
         r.nav(ACT, (402, 649), QUEST)
@@ -176,6 +182,13 @@ def execute(args):
         launch = args.launch or args.command == "resume"
         if progress.pending and (not progress.pending.get("session")
                                  or (target and progress.pending["session"] == target.created)):
+            if (args.command == "resume" and target and progress.queue[:1] == ["maze"]
+                    and (progress.effect or "").startswith("maze:")):
+                d = Device(target=target)
+                d.align()
+                r = Daily(d, progress)
+                if maze.resume_active(r):
+                    return run(r, budget=args.restarts)
             if args.command != "resume" or not args.restarts:
                 raise Stop("上次提交结果待核实，需要重登，请使用 restart")
             args.restarts -= 1
