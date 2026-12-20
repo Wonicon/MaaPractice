@@ -149,6 +149,13 @@ WORDS = {
 # glyphs on the last frame, ignoring the moving background behind them.
 ANIMATED_TEXT = {"draw_team"}
 
+# On some rendering setups the small outlined labels lose a glyph in OCR.
+# These alternatives apply only with the original independent image anchors.
+NAVIGATION_WORDS = {
+    "title": r"I?D[:：][タ9][ッツ]?[プブ]で表示",
+    "gift": r"プ?レゼント",
+}
+
 
 def log(event, **fields):
     line = json.dumps(dict(time=time.strftime("%Y-%m-%d %H:%M:%S"), event=event, **fields),
@@ -189,14 +196,52 @@ class Runner:
     def words(self, a, rule):
         """Check semantic invariants on the same frame as the button state."""
         rects = []
+        home_controls = {"gift", "mission", "circle_btn", "quest_btn", "shop_btn"}
         for key in rule.split():
             if key in WORDS:
                 roi, pattern = WORDS[key]
-                if not re.fullmatch(pattern, self.v.read(a, roi, line=True)):
-                    raise Unsent("OCR 未通过 " + key)
+                if not self.word_matches(a, key, roi, pattern):
+                    if (key not in home_controls or
+                            not {"gift", "mission"}.issubset(rule.split()) or
+                            not self.has(a, "gift mission circle_btn quest_btn shop_btn")):
+                        raise Unsent("OCR 未通过 " + key)
+                    log("control_fallback", anchor=key, page="home")
+                    rects.extend(self.v.anchors[name][0] for name in sorted(home_controls))
+                    continue
                 if key != "title" and key not in ANIMATED_TEXT:
                     rects.append(roi)
         return rects
+
+    def word_matches(self, image, key, roi, pattern):
+        observed = self.v.read(image, roi, line=True)
+        if re.fullmatch(pattern, observed):
+            return True
+        # A second OCR pass is only accepted with a matching page anchor and
+        # a complete expected label (or an observed navigation-only variant).
+        if key in ANIMATED_TEXT or not self.v.match(image, key):
+            return False
+        if key == "title" and self.title_world(image):
+            log("control_fallback", anchor="title", page="title", control="world_label")
+            return True
+        alternative = NAVIGATION_WORDS.get(key, pattern)
+        if re.fullmatch(alternative, self.v.read(image, roi, line=True, threshold=.70)):
+            log("ocr_fallback", anchor=key)
+            return True
+        x, y, w, h = roi
+        for pad in (2, 5):
+            left, top = max(0, x-pad), max(0, y-pad)
+            expanded = (left, top, min(SIZE[0], x+w+pad)-left,
+                        min(SIZE[1], y+h+pad)-top)
+            if re.fullmatch(alternative, self.v.read(image, expanded, line=True)):
+                log("ocr_fallback", anchor=key, padding=pad)
+                return True
+        log("ocr_rejected", anchor=key, observed=observed)
+        return False
+
+    def title_world(self, image):
+        world = self.v.read(image, (571, 535, 146, 36), line=True)
+        return bool(re.fullmatch(r"ワールド\d+-\d+", world) or (
+            self.v.match(image, "title") and re.fullmatch(r"フールド\d+-\d+", world)))
 
     def integer(self, image, *boxes):
         """Use padding variants for narrow numerals, never assume missing = 0."""
@@ -278,16 +323,18 @@ class Runner:
         if rule == "title":
             # The title movie changes behind the lettering. Check the world
             # label independently instead of comparing background pixels.
-            if not re.fullmatch(r"ワールド\d+-\d+", self.v.read(
-                    fresh, (571, 535, 146, 36), line=True)):
+            if not self.title_world(fresh):
                 raise Unsent("未确认服务器标志")
         if rule != NETWORK and self.has(fresh, NETWORK):
             raise Disconnected("点击前检测到通信异常")
         if loading_hint(fresh) and "LOADING" in self.v.read(fresh, LOADING, line=True):
             raise Unsent("正在加载")
-        if (not all(same_letters(ref, fresh, WORDS[key][0]) if key in ANIMATED_TEXT
-                    else self.v.match(fresh, key) for key in rule.split())
-                or not all(stable(ref, fresh, r) for r in rects)):
+        mismatched = [key for key in rule.split() if not (
+            same_letters(ref, fresh, WORDS[key][0]) if key in ANIMATED_TEXT
+            else self.v.match(fresh, key))]
+        changed = [rect for rect in rects if not stable(ref, fresh, rect)]
+        if mismatched or changed:
+            log("frame_changed", rule=rule, anchors=mismatched, regions=changed)
             raise Unsent("复核帧已变化，取消点击 " + rule)
         d.guard()
         if gui.GetClientRect(d.h)[2:] != SIZE or not mouse.ready():
@@ -361,23 +408,22 @@ class Runner:
 
     def exercise(self, limit):
         if not 0 <= limit <= 5:
-            raise Stop("社团演习需求超出范围")
-        for played in range(limit+1):
-            count, a = self.exercise_count()
-            log("remaining", count=count)
-            pending = self.progress.effect
-            if pending:
-                if pending == f"exercise:{count+1}":
-                    self.reconcile(pending, True)
-                    # A charged attempt may reach the mission list late. Return
-                    # to Circle for a receipt before considering another sortie.
-                    return 1
-                elif pending == f"exercise:{count}":
-                    self.reconcile(pending, False)
-                else:
-                    raise Stop("演习余次与检查点不符")
-            if count == 0 or played == limit:
-                return played
+            raise Stop("演习次数超出范围")
+        count, a = self.exercise_count()
+        log("remaining", count=count)
+        played = 0
+        pending = self.progress.effect
+        if pending:
+            if pending == f"exercise:{count+1}":
+                self.reconcile(pending, True)
+                played = 1
+            elif pending == f"exercise:{count}":
+                self.reconcile(pending, False)
+            else:
+                raise Stop("演习余次与检查点不符")
+        while count and played < limit:
+            if self.progress.done(f"exercise:{count}"):
+                raise Stop("演习余次已扣除，禁止重复出击")
             page = "exercise prepare"
             if not self.has(a, page):
                 raise Stop("出击准备不可用")
@@ -391,10 +437,14 @@ class Runner:
             self.wait("score next", timeout=180)
             self.nav("score next", (1156, 667), "exercise house", timeout=30)
             time.sleep(2)
-            if self.exercise_count()[0] != count-1:
+            remaining_count, a = self.exercise_count()
+            if remaining_count != count-1:
                 raise Stop("未验证演习次数扣减")
-            self.ack(f"exercise:{count-1}")
-        raise Stop("演习循环上限")
+            count = remaining_count
+            self.ack(f"exercise:{count}")
+            played += 1
+            log("remaining", count=count)
+        return played
 
 
 def remaining(text):

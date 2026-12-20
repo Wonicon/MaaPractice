@@ -211,6 +211,17 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(r.send.call_count, 2)
         r.has.assert_called_once()
 
+    def test_title_uses_world_label_when_id_ocr_fails(self):
+        r = self.service()
+        r.v = Mock()
+        r.v.match.return_value = True
+        r.v.read.side_effect = ["D:9ッブで表示", "ワールド01-05"]
+        roi, pattern = runner.WORDS["title"]
+        self.assertTrue(r.word_matches(None, "title", roi, pattern))
+        r.v.match.return_value = False
+        r.v.read.side_effect = ["D:9ッブで表示"]
+        self.assertFalse(r.word_matches(None, "title", roi, pattern))
+
     def test_reused_pid_rejected(self):
         binding = lifecycle.Binding(5, 7, Path("game.exe"), "first")
         with patch.object(lifecycle.win32api,"OpenProcess", return_value=Mock()), \

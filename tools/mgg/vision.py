@@ -62,12 +62,12 @@ class Vision:
         return (max(abs(a-b) for a, b in zip(avg, colors)) <= 14 and
                 (int(actual, 16) ^ int(bits, 16)).bit_count() <= 12)
 
-    def read(self, image, roi, *, line=False):
+    def read(self, image, roi, *, line=False, threshold=.83):
         job = self.tasker.post_recognition("OCR", JOCR(roi=roi, only_rec=line), image)
         try:
             detail = check_job(job).get()
             results = detail.nodes[0].recognition.all_results
-            return "".join(item.text for item in results if item.score >= .83).replace(" ", "")
+            return "".join(item.text for item in results if item.score >= threshold).replace(" ", "")
         finally:
             if job.done:
                 self.tasker.clear_cache()

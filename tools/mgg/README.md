@@ -63,6 +63,8 @@ python tools/mgg/replay_daily.py
 
 `MGG.cmd` 优先使用 PATH 上能加载本仓库依赖的 Python。如果 WindowsApps 别名无法运行，会尝试 Python 安装管理器的本地 x64 解释器。也可通过 `MGG_PYTHON` 指定已安装相同依赖的 `python.exe`。
 
+画面复核优先使用原始文字识别。文字受背景或描边影响时，会在原图标锚点匹配后尝试第二次识别。标题及大厅还支持用服务器标志和独立的控件图标确认页面。`events.jsonl` 中的 `ocr_fallback`、`control_fallback`、`ocr_rejected` 和 `frame_changed` 记录兼容分支及复核失败位置，供本机排查。
+
 单元测试使用临时进度文件和模拟输入。最后两项回放使用本机 `debug/mgg` 的实测截图和 Maa 自定义控制器，不会真实点击、消费或结束进程。标题回放使用校准前的图按测试分辨率缩放，实机验收使用原始帧。截图、检查点和日志可能包含个人游戏信息，均保留在本地，不提交仓库。
 
 ## 代码入口
