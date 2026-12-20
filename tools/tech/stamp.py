@@ -78,11 +78,13 @@ def material_count(r, a):
     # Only the first slot may contain an item. Reject other currencies or fees.
     if (a[258:520, 480:922].std() > 4 or a[379:520, 360:480].std() > 4
             or r.read(a, MESSAGE, line=True) != "以下のアイテムを消費して解放可能なスタンプを全て解放します。"
-            or r.read(a, (745, 570, 52, 36), line=True) != "OK"):
+            or (r.read(a, (745, 570, 52, 36), line=True)
+                or r.read(a, (748, 573, 48, 34), line=True)) != "OK"):
         raise Stop("未确认仅消耗集章道具")
-    text = r.read(a, (432, 337, 34, 25), line=True)
+    text = re.sub(r"^[×x]", "", r.read(a, (432, 337, 34, 25), line=True))
     if not text:
-        text = r.read(a, (444, 337, 22, 25), line=True)
+        text = (r.read(a, (444, 337, 22, 25), line=True)
+                or r.read(a, (444, 334, 22, 28), line=True))
     if not re.fullmatch(r"[1-9]|1[0-3]", text):
         raise Stop("集章道具数量不符")
     return int(text)

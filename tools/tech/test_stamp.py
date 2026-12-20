@@ -56,6 +56,12 @@ class StampTests(unittest.TestCase):
         with self.assertRaises(Stop):
             stamp.material_count(r, a)
 
+    def test_alternate_ok_and_count_crops(self):
+        r = Mock()
+        r.read.side_effect = ["以下のアイテムを消費して解放可能なスタンプを全て解放します。",
+                              "", "OK", "", "", "9"]
+        self.assertEqual(stamp.material_count(r, replay.frame()), 9)
+
 
 @unittest.skipUnless((replay.LOCAL/"st11.png").exists(), "private Stamp Rally screenshots")
 class StampPlayback(unittest.TestCase):
