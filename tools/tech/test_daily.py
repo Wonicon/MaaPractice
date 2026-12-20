@@ -39,9 +39,30 @@ class DailyReplay(TestCase):
         rt.gui.GetClientRect.return_value = (0, 0, *rt.SIZE)
         self.enterContext(patch.object(rt, "legacy_input",
                                       side_effect=lambda *a, **kw: nullcontext(Mock(submitted=False))))
-        self.enterContext(patch.object(rt.time, "sleep"))
+        # The controller repeats a still frame. Advance the simulated clock so
+        # a required quiet interval can elapse without dropping the frame cap.
+        self.now = 0.
+        clock = self.enterContext(patch.object(rt, "time"))
+        clock.monotonic.side_effect = lambda: self.now
+        clock.sleep.side_effect = self.elapse
+        self.enterContext(patch("tech_tasks.time", clock))
+        self.enterContext(patch("raid.time", clock))
+        self.enterContext(patch("stone.time", clock))
+        self.real_overlay = self.r.overlay
+        self.r.overlay = self.overlay
         self.enterContext(patch.object(self.ctrl, "post_click", side_effect=self.click))
         self.enterContext(patch.dict(rt.os.environ, TECH_TRACE="0"))
+
+    def elapse(self, seconds):
+        self.now += seconds
+
+    def overlay(self, image):
+        top = self.real_overlay(image)
+        # The saved expedition receipt contains a temporary mission banner.
+        # Model its departure without changing the page or expected clicks.
+        if self.name == "trace_slot1_exp_home" and top == "toast" and self.frames > 2:
+            return None
+        return top
 
     def image(self, name):
         a = cv2.imread(str(rt.OUT / (name+".png")))
