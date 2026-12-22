@@ -110,13 +110,43 @@ class Mouse:
         self.point = gui.ClientToScreen(game, xy)
         self.submitted = False
 
+    def foreground(self, log):
+        self.log = log
+        self.expected_focus = self.focus
+        if self.focus == self.game and gui.WindowFromPoint(self.point) == self.game:
+            return
+        check_cancel()
+        if (busy() or api.GetLastInputInfo() != self.last_input
+                or gui.GetForegroundWindow() != self.focus):
+            return
+        u.SetForegroundWindow(self.game)
+        until = time.monotonic() + .35
+        while time.monotonic() < until:
+            gui.PumpWaitingMessages()
+            active = gui.GetForegroundWindow()
+            if active == self.game:
+                self.expected_focus = self.game
+                break
+            if active not in (0, self.focus) or api.GetLastInputInfo() != self.last_input:
+                break
+            time.sleep(.015)
+        log("foreground", activated=gui.GetForegroundWindow() == self.game,
+            visible=gui.WindowFromPoint(self.point) == self.game)
+
     def ready(self):
         check_cancel()
-        return (not busy() and gui.GetCursorPos() == self.position
-                and api.GetLastInputInfo() == self.last_input
-                and gui.GetForegroundWindow() == self.focus
-                and gui.ClientToScreen(self.game, self.xy) == self.point
-                and gui.WindowFromPoint(self.point) == self.game)
+        checks = {
+            "idle": not busy(),
+            "cursor": gui.GetCursorPos() == self.position,
+            "input": api.GetLastInputInfo() == self.last_input,
+            "focus": gui.GetForegroundWindow() == self.expected_focus,
+            "position": gui.ClientToScreen(self.game, self.xy) == self.point,
+            "visible": gui.WindowFromPoint(self.point) == self.game,
+        }
+        failed = [key for key, ok in checks.items() if not ok]
+        if failed:
+            self.log("input_changed", failed=failed)
+        return not failed
 
     def end_swipe(self):
         # LegacyEvent normalizes drag coordinates across the virtual desktop.
@@ -158,7 +188,13 @@ def legacy_input(hwnd, xy, log, label="MGG"):
     with notice(label):
         mouse = Mouse(hwnd, xy)
         try:
+            mouse.foreground(log)
             yield mouse
         finally:
             if mouse.submitted:
-                log("restore", **mouse.restore())
+                log('restore', **mouse.restore())
+            elif (mouse.focus != hwnd and gui.GetForegroundWindow() == hwnd
+                  and api.GetLastInputInfo() == mouse.last_input and not busy()
+                  and gui.IsWindow(mouse.focus) and pid_of(mouse.focus) == mouse.focus_pid):
+                u.SetForegroundWindow(mouse.focus)
+                # No click was sent, so leave the pointer alone.

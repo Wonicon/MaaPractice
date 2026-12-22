@@ -207,7 +207,7 @@ class Runner:
                     raise Interrupted("点击位置尚未稳定 " + rule)
                 d.guard()
                 if gui.GetClientRect(d.h)[2:] != SIZE or not mouse.ready():
-                    raise Stop("游戏被遮挡、窗口变化或用户正在操作，未点击")
+                    raise Interrupted("游戏被遮挡、窗口变化或用户正在操作，未点击")
                 if time.monotonic()-start > .15:
                     raise Interrupted("复核帧已过期")
                 mouse.submitted = True
