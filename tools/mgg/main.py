@@ -10,7 +10,7 @@ import win32api
 import win32event
 from maa.library import Library
 
-from daily import ACT, HOME, LOGIN_BONUSES, QUEST, REWARD, Daily
+from daily import ACT, DRILL_CHOICE, HOME, LOGIN_BONUSES, QUEST, REWARD, Daily
 from device import Device, LostGame, OUT, ROOT, Stalled
 from lifecycle import check_cancel, close_completed, close_options, restart, unique
 from progress import Progress, STEPS
@@ -28,6 +28,16 @@ def recover(r):
             or (r.progress.queue[:1] == ["mail"] and not r.progress.pending and r.has(a, REWARD))
             or (r.has(a, "overlay_x") and r.v.read(a, (296, 476, 93, 34), line=True) == "DAY1")):
         r.lobby()
+        return
+    if (r.progress.queue[:1] == ["dig"] and not r.progress.pending
+            and r.has(a, "quick_prompt quick_submit")):
+        # Cancel and recheck the zero price from the mining screen.
+        r.nav("quick_prompt quick_submit", (520, 649), "dig close")
+        r.nav("dig close", (640, 650), HOME)
+        return
+    if r.progress.queue[:1] == ["drills"] and r.has(a, DRILL_CHOICE + " overlay_x"):
+        r.nav(DRILL_CHOICE + " overlay_x", (1236, 43), QUEST)
+        r.home(QUEST)
         return
     if r.has(a, PREVIOUS_RANK):
         r.nav(PREVIOUS_RANK, (1236, 43), "exercise house", animated=True)

@@ -18,7 +18,8 @@ REPORT = "report next"
 LEAVE = "maze_leave explore_status"
 RESULT = "maze_result maze_result_next"
 TUNE = "tune tune_ore tune_done"
-ACTIVE = (GET, RESULT, REPORT, ROUTE, PICK, LEAVE, TUNE, "event_options", "event_next")
+EVENT_GET = "event_relic_get relic_x"
+ACTIVE = (GET, EVENT_GET, RESULT, REPORT, ROUTE, PICK, LEAVE, TUNE, "event_options", "event_next")
 ORE = (1152, 41, 100, 30)
 RATE = (1144, 110, 74, 34)
 FLOOR = (140, 15, 112, 50)
@@ -170,7 +171,7 @@ def travel(r):
                 continue
             xy, extra = choice(r, a)
         else:
-            xy = {GET: (1236, 43), REPORT: (1156, 664), RESULT: (1142, 679),
+            xy = {GET: (1236, 43), EVENT_GET: (1236, 43), REPORT: (1156, 664), RESULT: (1142, 679),
                   LEAVE: (1144, 668), "event_next": (1150, 664)}[rule]
         # All transitions below are local to a running maze. A missed legacy
         # click can be retried only if the same underlying panel is still there.

@@ -85,6 +85,26 @@ class RecoveryTests(unittest.TestCase):
                     r.confirm_quick()
                 r.send.assert_not_called()
 
+    def test_quick_compact_balance_and_isolated_zeros(self):
+        for extra_digit in (False, True):
+            frame = np.full((720, 1280, 3), 255, np.uint8)
+            for x in (590, 875):
+                frame[258:278, x-7:x+7] = 50
+            if extra_digit:
+                frame[258:278, 842:853] = 50
+            r = self.service()
+            r.wait = Mock(side_effect=[("quick_prompt quick_submit", frame), (daily.REWARD, None)])
+            r.v = Mock()
+            r.v.read.side_effect = ["184K", "184K", "", "", "0", "0"]
+            r.send, r.ack, r.nav = Mock(), Mock(), Mock()
+            if extra_digit:
+                with self.assertRaises(runner.Stop):
+                    r.confirm_quick()
+                r.send.assert_not_called()
+            else:
+                r.confirm_quick()
+                r.ack.assert_called_once_with("free_quick")
+
     def test_login_bonuses_and_delayed_notice(self):
         r = self.service()
         r.wait = Mock(side_effect=[(page, None) for page in (

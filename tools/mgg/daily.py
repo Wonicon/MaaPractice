@@ -14,6 +14,7 @@ LOGIN_BONUSES = {
     "gem_pass gem_pass_x": (1250, 30),
     "notice close": (640, 649),
 }
+DRILL_CHOICE = 'regular_drill combined_drill'
 QUEST = "quest activity_btn house"
 REWARD = "received ok"
 ACT = "activity activity_close"
@@ -190,7 +191,24 @@ class Daily(Runner):
         _, a = self.wait(rule)
         boxes = [(524,193,130,38), (780,193,135,38), (531,248,122,40), (789,248,126,40)]
         x, y, u, v = [self.v.read(a, b, line=True) for b in boxes]
-        if (x != y or u != v or not all(re.fullmatch(r"[0-9]+(?:,[0-9]{3})*(?:\.[0-9]+K)?", n)
+        # Wide fields can return empty OCR for a lone zero. Check the entire
+        # field for other digits before retrying with less white space.
+        if not u and not v and a is not None:
+            def single_zero(box):
+                left, top, width, height = box
+                field = a[top:top+height, left:left+width]
+                rows, cols = (field.max(axis=2) < 180).nonzero()
+                if not len(cols) or not 10 <= cols.max()-cols.min() <= 17:
+                    return ""
+                center = left + int((cols.min()+cols.max()) // 2)
+                if not left+18 <= center <= left+width-18:
+                    return ""
+                value = self.v.read(a, (center-18, top+6, 36, 27), line=True)
+                return "0" if value == "0" else ""
+
+            u = single_zero(boxes[2])
+            v = single_zero(boxes[3])
+        if (x != y or u != v or not all(re.fullmatch(r"[0-9]+(?:,[0-9]{3})*(?:(?:\.[0-9]+)?K)?", n)
                                         for n in (x, u))):
             raise Stop("时短宝石余额无法确认")
         self.send(rule, a, (760,649), extra=[(333,188,612,105)], effect="free_quick")
@@ -299,7 +317,12 @@ class Daily(Runner):
             log("skip", task="drills", reason="no outstanding Circle drill")
             return
         self.quest()
-        self.nav(QUEST + " exercise_btn", (1008, 433), "exercise house", PREVIOUS_RANK, timeout=35)
+        destinations = ("exercise house", PREVIOUS_RANK)
+        rule, _ = self.nav(QUEST + " exercise_btn", (1008, 433), *destinations,
+                           DRILL_CHOICE, timeout=35)
+        if rule == DRILL_CHOICE:
+            # Limited-time combined drills add a chooser. Keep the normal mode.
+            self.nav(DRILL_CHOICE, (460, 548), *destinations, timeout=35)
         # Circle gates entry. Once inside, use all remaining daily attempts.
         played = played_before + self.exercise(5 - played_before)
         self.home("exercise house")
