@@ -263,7 +263,12 @@ class Daily(Runner):
             price = (632, 402, 74, 44)
             item = (476, 123, 330, 38)
             name = self.v.read(a, item)
-            if not free_pack(tab, name, self.v.read(a, price)):
+            cost = self.v.read(a, price)
+            # Text detection can drop the small kana in the weekly title.
+            # Retry the same title as one line, still requiring an exact match.
+            if tab == "weekly" and not free_pack(tab, name, cost):
+                name = self.v.read(a, item, line=True)
+            if not free_pack(tab, name, cost):
                 raise Stop("仅允许指定周期的免费礼包")
             self.reconcile(tab, False)
             self.send(rule, a, (757, 649), extra=[price, item], effect=tab)
