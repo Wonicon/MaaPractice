@@ -107,6 +107,7 @@ class Mouse:
         self.xy = xy
         self.position, self.focus, self.last_input = quiet()
         self.focus_pid = pid_of(self.focus)
+        self.raised = False
         self.point = gui.ClientToScreen(game, xy)
         self.submitted = False
 
@@ -130,6 +131,20 @@ class Mouse:
             if active not in (0, self.focus) or api.GetLastInputInfo() != self.last_input:
                 break
             time.sleep(.015)
+        # Windows can deny activation even while idle. Temporarily raise the
+        # bound game without activating it. Restore its band on every exit.
+        if (gui.WindowFromPoint(self.point) != self.game
+                and gui.GetForegroundWindow() == self.focus
+                and api.GetLastInputInfo() == self.last_input
+                and gui.GetCursorPos() == self.position and not busy()
+                and not gui.IsIconic(self.game)
+                and not gui.GetWindowLong(self.game, con.GWL_EXSTYLE) & con.WS_EX_TOPMOST):
+            check_cancel()
+            gui.SetWindowPos(self.game, con.HWND_TOPMOST, 0, 0, 0, 0,
+                             con.SWP_NOMOVE | con.SWP_NOSIZE | con.SWP_NOACTIVATE)
+            self.raised = True
+            time.sleep(.08)
+            log("raise_window", visible=gui.WindowFromPoint(self.point) == self.game)
         log("foreground", activated=gui.GetForegroundWindow() == self.game,
             visible=gui.WindowFromPoint(self.point) == self.game)
 
@@ -191,6 +206,9 @@ def legacy_input(hwnd, xy, log, label="MGG"):
             mouse.foreground(log)
             yield mouse
         finally:
+            if mouse.raised and gui.IsWindow(hwnd):
+                gui.SetWindowPos(hwnd, con.HWND_NOTOPMOST, 0, 0, 0, 0,
+                                 con.SWP_NOMOVE | con.SWP_NOSIZE | con.SWP_NOACTIVATE)
             if mouse.submitted:
                 log('restore', **mouse.restore())
             elif (mouse.focus != hwnd and gui.GetForegroundWindow() == hwnd
