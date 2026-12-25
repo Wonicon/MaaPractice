@@ -21,7 +21,8 @@ ASSETS = ROOT / "resource_tech/image"
 ANCHORS = json.loads(Path(__file__).with_name("anchors.json").read_text("utf8"))
 TITLE = "title title_menu"
 NETWORK = "network network_x"
-POPUPS = {"sale tap_close": (640, 676), "player_rank rank": (600, 646)}
+POPUPS = {"sale tap_close": (640, 676), "player_rank rank": (600, 646),
+          "expiry_title expiry_close expiry_ok": (933, 85)}
 
 
 class Stop(RuntimeError):
@@ -107,7 +108,8 @@ class Runner:
             raise Stop("弹窗重复出现，已停止")
         try:
             self._click(rule, a, POPUPS[rule], (), None, True, popup=True)
-        except Interrupted:
+        except Interrupted as exc:
+            log("popup_recheck", rule=rule, reason=str(exc))
             return
         self.last_popup, self.popup_time = rule, time.monotonic()
         self.popup_hits += 1
@@ -196,11 +198,20 @@ class Runner:
             if not popup:
                 self.progress.mark(rule, effect, d.target.created)
             try:
-                start = time.monotonic()
-                a = d.capture()
-                top = self.overlay(a)
-                if (top and top != rule) or not self.has(a, rule):
-                    raise Interrupted("复核时页面变化 " + rule)
+                # TAP TO CLOSE pulses during the input warning. Wait for a
+                # fresh match while the same sale banner remains visible.
+                deadline = time.monotonic() + 1.8
+                while True:
+                    start = time.monotonic()
+                    a = d.capture()
+                    top = self.overlay(a)
+                    if (not top or top == rule) and self.has(a, rule):
+                        break
+                    if not (popup and rule == "sale tap_close" and not top
+                            and self.has(a, "sale") and start < deadline):
+                        raise Interrupted("复核时页面变化 " + rule)
+                    check_cancel()
+                    time.sleep(.06)
                 if not all(stable(ref, a, r) for r in extra):
                     raise Stop("提交前复核未通过 " + rule)
                 if not animated and not stable(ref, a, (x-22, y-10, 44, 20)):
@@ -224,6 +235,21 @@ class Runner:
                             raise Stop("滚动位置发生变化")
                         # MaaFW 5.10.1 LegacyEvent moves to (-1,-1) for post_scroll.
                         win32api.mouse_event(win32con.MOUSEEVENTF_WHEEL, 0, 0, scroll, 0)
+                    elif extra and not effect and rule.startswith(("goods goods_x", "tr_map_")):
+                        # Let the scroll view see the pointer before pressing,
+                        # so it does not interpret the initial move as a drag.
+                        import win32api
+                        win32api.SetCursorPos(mouse.point)
+                        time.sleep(.09)
+                        latest = d.capture()
+                        if (self.overlay(latest) or not self.has(latest, rule)
+                                or not all(stable(ref, latest, r) for r in extra)
+                                or gui.GetForegroundWindow() != d.h or gui.GetCursorPos() != mouse.point
+                                or gui.WindowFromPoint(mouse.point) != d.h
+                                or gui.ClientToScreen(d.h, xy) != mouse.point):
+                            raise Interrupted("Pointer or page changed before tap")
+                        check_cancel()
+                        check_job(d.ctrl.post_click(x, y))
                     else:
                         check_job(d.ctrl.post_click(x, y))
                 except MaaJobFailed as exc:

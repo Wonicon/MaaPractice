@@ -14,6 +14,31 @@ def frame(name):
     return cv2.imread(str(rt.OUT / (name+".png")))
 
 
+class SaleRecheck(TestCase):
+    def setUp(self):
+        self.r = Daily.__new__(Daily)
+        self.r.device = Mock()
+        self.r.has = lambda frame, rule: rule in frame
+        self.r.overlay = lambda frame: "sale tap_close" if "tap_close" in frame else None
+        for name in ("check_job", "check_cancel", "log", "gui"):
+            self.enterContext(patch.object(rt, name))
+        rt.gui.GetClientRect.return_value = (0, 0, *rt.SIZE)
+        self.enterContext(patch.object(rt, "legacy_input", return_value=nullcontext(Mock())))
+
+    def close(self, *frames):
+        self.r.device.capture.side_effect = frames
+        self.r._click("sale tap_close", "sale tap_close", (640, 676), (), None, True, popup=True)
+
+    def test_wait_for_close_prompt(self):
+        self.close("sale", "sale tap_close")
+        self.r.device.ctrl.post_click.assert_called_once_with(640, 676)
+
+    def test_stop_if_banner_disappears(self):
+        with self.assertRaises(rt.Interrupted):
+            self.close("sale", "home")
+        self.r.device.ctrl.post_click.assert_not_called()
+
+
 @skipUnless(all((rt.OUT / (n+".png")).exists()
                 for n in ("rank", "rank_after", "login3", "login4", "network", "login5")),
             "local Tech captures unavailable")
