@@ -4,6 +4,7 @@ from pathlib import Path
 import time
 
 import cv2
+import win32con
 import win32gui as gui
 from lifecycle import MGG, check_cancel, connect, inspect_window, terminate
 from maa.controller import Win32Controller
@@ -93,8 +94,17 @@ class Device:
 
     def align(self, *, startup=False):
         h = self.h
-        if gui.GetWindowPlacement(h)[1] == 3:
-            raise RuntimeError("请先还原最大化的游戏窗口")
+        if gui.GetWindowPlacement(h)[1] == win32con.SW_SHOWMAXIMIZED:
+            self.guard()
+            check_cancel()
+            gui.ShowWindow(h, win32con.SW_RESTORE)
+            deadline = time.monotonic() + 3
+            while gui.GetWindowPlacement(h)[1] == win32con.SW_SHOWMAXIMIZED:
+                check_cancel()
+                if time.monotonic() >= deadline:
+                    raise RuntimeError("游戏窗口未能退出最大化")
+                time.sleep(.05)
+            self.guard()
         if startup:
             # Unity may expose its HWND before the swap chain has any content.
             deadline = time.monotonic()+45
@@ -116,10 +126,13 @@ class Device:
                   f"outer={r-l}x{b-t} raw={w}x{height}", flush=True)
             if attempt == 0:
                 cv2.imwrite(str(self.folder / "initial.png"), a)
-            if (w, height) != gui.GetClientRect(h)[2:]:
+            # A restored Unity window may still supply a cropped or stale frame.
+            # Resize from actual client geometry, never from that frame.
+            cw, ch = gui.GetClientRect(h)[2:]
+            if cw <= 0 or ch <= 0 or ((cw, ch) == SIZE and (w, height) != SIZE):
                 time.sleep(.4)
                 continue
-            if (w, height) == SIZE:
+            if (cw, ch) == SIZE and (w, height) == SIZE:
                 for _ in range(2):
                     time.sleep(.12)
                     a = self.capture()
@@ -130,7 +143,7 @@ class Device:
                 return a
             if attempt < 4:
                 self.guard()
-                gui.SetWindowPos(h, 0, 0, 0, r-l+SIZE[0]-w, b-t+SIZE[1]-height, 0x16)
+                gui.SetWindowPos(h, 0, 0, 0, r-l+SIZE[0]-cw, b-t+SIZE[1]-ch, 0x16)
                 time.sleep(.65)
         raise RuntimeError("未能校准到原生 1280×720，禁止点击")
 
