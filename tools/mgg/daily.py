@@ -12,6 +12,7 @@ LOGIN_BONUSES = {
     "pickup_login pickup_x": (1236, 42),
     "monthly_calendar monthly_login pickup_x": (1236, 42),
     "gem_pass gem_pass_x": (1250, 30),
+    "idle_pass_title idle_pass_receipt idle_pass_close": (640, 649),
     "notice close": (640, 649),
 }
 DRILL_CHOICE = 'regular_drill combined_drill'
@@ -232,8 +233,9 @@ class Daily(Runner):
             if self.progress.done(tab) or self.progress.effect not in (None, tab):
                 continue
             # Never treat a missing template as evidence that a pack is paid.
-            for attempt in range(3):
-                time.sleep(.5)
+            # Tabs can appear well before their cards on a slow connection.
+            for attempt in range(15):
+                time.sleep(.5 if attempt < 3 else 1)
                 _, a = self.wait(page)
                 price = self.v.read(a, (304, 438, 96, 44), line=True)
                 free = self.has(a, "free_card")

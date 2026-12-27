@@ -205,7 +205,16 @@ def travel(r):
 def enter(r, card, current):
     effect = f"maze:{current}"
     card.challenge(r, MAZE)
-    rule, _ = r.wait(START, ENTRY_REWARD, *ACTIVE, timeout=50)
+    rule, a = r.wait(START, ENTRY_REWARD, *ACTIVE, timeout=50)
+    # The server can credit the previous run before its result screen
+    # is dismissed. Finish that receipt only, without claiming a new run.
+    previous = f"maze:{current-1}"
+    if (rule == RESULT and current > 0 and not r.progress.pending
+            and r.progress.data["verified"].get(previous) == "verified on re-entry"
+            and r.progress.data.get("interrupted", {}).get("last_ui") == REPORT):
+        r.nav(RESULT, (1142, 679), TUNE, timeout=45)
+        tune(r)
+        rule, a = r.wait(START)
     # The daily reward can cover START after the first frame but before
     # the guarded click. Accept it on both sides of the transition.
     for _ in range(4):

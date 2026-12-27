@@ -346,6 +346,26 @@ class RecoveryTests(unittest.TestCase):
         r.v.read.side_effect = ["D:9ッブで表示"]
         self.assertFalse(r.word_matches(None, "title", roi, pattern))
 
+    def test_only_finish_disconnected_credited_result(self):
+        self.p.start(["maze"])
+        r = self.service()
+        r.progress.data["interrupted"] = {"last_ui": maze.REPORT}
+        r.wait = Mock(return_value=(maze.RESULT, None))
+        r.nav = Mock()
+        with self.assertRaises(runner.Stop):
+            maze.enter(r, Mock(), 2)
+        r.nav.assert_not_called()
+        r.progress.data["verified"]["maze:1"] = "verified on re-entry"
+        r.wait.side_effect = [(maze.RESULT, None), (maze.START, None)]
+        r.nav.side_effect = [(maze.TUNE, None), (maze.FORMATION, None)]
+        r.send = Mock()
+        r.v = Mock()
+        r.v.read.return_value = "エリア01"
+        with patch.object(maze, "tune") as tune, patch.object(maze, "finish_run"):
+            maze.enter(r, Mock(), 2)
+        tune.assert_called_once_with(r)
+        self.assertEqual(r.send.call_args.kwargs["effect"], "maze:2")
+
     def test_delayed_maze_entry_reward_is_closed_before_exploration(self):
         self.p.start(["maze"])
         r = self.service()
