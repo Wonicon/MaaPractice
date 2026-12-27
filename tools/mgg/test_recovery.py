@@ -39,6 +39,28 @@ class RecoveryTests(unittest.TestCase):
         r.device = SimpleNamespace(target=SimpleNamespace(created="after"))
         return r
 
+    def test_mining_toast_wait_preserves_original_price(self):
+        self.p.start(["dig"])
+        rule = "dig close quick_button"
+        for changed in (False, True):
+            r = self.service()
+            ref = np.zeros((720, 1280, 3), np.uint8)
+            fresh = ref.copy()
+            if changed:
+                fresh[549:579, 640:858] = 255
+            covered = object()
+            r.device.capture = Mock(return_value=covered)
+            r.has = lambda a, key: (key == "close quick_button" if a is covered else key == rule)
+            r.wait = Mock(return_value=(rule, fresh))
+            r._send_once = Mock(side_effect=[runner.Unsent("toast"), None])
+            if changed:
+                with self.assertRaises(runner.Unsent):
+                    r.send(rule, ref, (808, 566), extra=[(640, 549, 218, 30)])
+            else:
+                r.send(rule, ref, (808, 566), extra=[(640, 549, 218, 30)])
+            r.wait.assert_called_once_with(rule, timeout=8)
+            self.assertEqual(r._send_once.call_count, 1 if changed else 2)
+
     def test_quick_uses_price_without_reading_attempts(self):
         for price, prefix, allowed in (("0", 100, True), ("0", 250, False),
                                        ("50", 100, False), ("", 100, False)):

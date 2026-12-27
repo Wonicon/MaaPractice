@@ -301,6 +301,11 @@ class Runner:
                 ref = self.device.capture()
                 if self.has(ref, NETWORK) and rule != NETWORK:
                     raise Disconnected("复核时发生通信异常") from exc
+                # A daily mission toast briefly covers the mining title after
+                # collecting. Wait for it to clear, retaining the original price.
+                if (rule == "dig close quick_button" and not self.has(ref, "dig")
+                        and self.has(ref, "close quick_button")):
+                    _, ref = self.wait(rule, timeout=8)
                 if not self.has(ref, rule) or not all(stable(original, ref, r) for r in extra):
                     raise
                 log("recheck", rule=rule, reason=str(exc), attempt=attempt+2)
