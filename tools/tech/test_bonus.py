@@ -67,6 +67,19 @@ class LoginBonusTests(unittest.TestCase):
         self.check([DAY, HEADER], ("bonus_day", (172, 409)))
         self.check([DAY, SECOND], ("bonus_day", (172, 409)))
 
+    def test_seasonal_calendar_dialogue_and_merged_receipt(self):
+        lines = [
+            ("GET REWARD", (288, 52, 708, 96), .99),
+            ("特別ログイアイテムを獲得しました", (261, 189, 524, 82), .96),
+            ("TAP TO NEXT", (536, 667, 206, 26), .99),
+            ("ん?お礼なんていいって", (993, 543, 183, 19), .85),
+        ]
+        image = frame_with_text(lines, None)
+        self.assertEqual(bonus._choose(image, lines)[0], "bonus_tap")
+        self.assertIsNone(bonus._choose(image, lines[:2] + lines[3:]))
+        for text in ("購入", "確認", "消費しますか?", "別の質問?"):
+            self.assertIsNone(bonus._choose(image, lines + [(text, lines[-1][1], .97)]))
+
     def test_reward_text_without_button(self):
         self.check([REWARD], ("bonus_reward", (618, 196)))
         self.check([(REWARD[0], (456, 431, 260, 31), .97)])

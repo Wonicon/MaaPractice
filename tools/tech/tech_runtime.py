@@ -242,11 +242,25 @@ class Runner:
                         win32api.SetCursorPos(mouse.point)
                         time.sleep(.09)
                         latest = d.capture()
+                        changed = [box for box in extra if not stable(ref, latest, box)]
+                        if (changed and rule.startswith("goods goods_x") and len(extra) == 4
+                                and changed == [extra[-1]] and not self.overlay(latest)
+                                and self.has(latest, rule)):
+                            # Hover animates the free card's count badge. Require the
+                            # same labels, then verify the hovered frame is stable.
+                            from stone import NAME, _verify
+                            _verify(self, latest, zip(extra, (NAME, "無料", "購入", "1/1")))
+                            hovered = d.capture()
+                            changed = [box for box in extra if not stable(latest, hovered, box)]
+                            latest = hovered
                         if (self.overlay(latest) or not self.has(latest, rule)
-                                or not all(stable(ref, latest, r) for r in extra)
+                                or changed
                                 or gui.GetForegroundWindow() != d.h or gui.GetCursorPos() != mouse.point
                                 or gui.WindowFromPoint(mouse.point) != d.h
                                 or gui.ClientToScreen(d.h, xy) != mouse.point):
+                            log("tap_recheck", changed=changed,
+                                focused=gui.GetForegroundWindow() == d.h, cursor=gui.GetCursorPos() == mouse.point,
+                                visible=gui.WindowFromPoint(mouse.point) == d.h)
                             raise Interrupted("Pointer or page changed before tap")
                         check_cancel()
                         check_job(d.ctrl.post_click(x, y))

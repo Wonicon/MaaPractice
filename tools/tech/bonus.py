@@ -2,6 +2,7 @@
 from contextvars import ContextVar
 from functools import lru_cache
 import re
+import time
 import unicodedata
 
 import cv2
@@ -63,7 +64,11 @@ def _ok(image):
 def _choose(image, lines):
     lines = [(re.sub(r"\s", "", unicodedata.normalize("NFKC", t)).upper(), b, s)
              for t, b, s in lines]
-    if any(_risk.search(text) for text, _, _ in lines):
+    # The seasonal login character asks a rhetorical question on the right.
+    # Exempt only that dialogue, and only with a matching calendar/receipt.
+    risks = [(t, b) for t, b, _ in lines if _risk.search(t)]
+    if any(x < 900 or y < 480 or not re.fullmatch(r"[・.]*ん[?]お礼なんて?いいって[・.。]*", t)
+           for t, (x, y, _, _) in risks):
         return None
     ok = _ok(image)
     if ok is False:
@@ -71,6 +76,20 @@ def _choose(image, lines):
     confident = [(text, box) for text, box, score in lines if score >= .87]
     if ok and not any(text == "OK" and abs(_center(box)[0]-660) <= 32
                       and abs(_center(box)[1]-_center(ok)[1]) <= 12 for text, box in confident):
+        return None
+    # A seasonal calendar can merge its background text into the receipt.
+    # Require both fixed labels and the reward sentence before tapping.
+    if not ok:
+        header = next((b for t, b in confident if t == "GETREWARD"
+                       and 600 <= _center(b)[0] <= 680 and 60 <= _center(b)[1] <= 140), None)
+        tap = next((b for t, b in confident if t == "TAPTONEXT"
+                    and 600 <= _center(b)[0] <= 680 and 655 <= _center(b)[1] <= 700), None)
+        if header and tap and any(t.endswith("アイテムを獲得しました")
+                                  and 150 <= _center(b)[1] <= 268 for t, b in confident):
+            # TAP pulses. Recheck and tap the static reward line instead.
+            receipt = (510, 211, 258, 28)
+            return "bonus_tap", receipt, (header, receipt)
+    if risks and (ok or sum(bool(re.fullmatch(r'[1-9][0-9]?日目', t)) for t, _ in confident) < 4):
         return None
     days, headers, expiry = {}, [], []
     for text, box in confident:
@@ -124,7 +143,18 @@ def match(name, image):
 def dismiss(r, a):
     if r.overlay(a):
         return False
-    action = _choose(a, _lines(r, a))
+    lines = _lines(r, a)
+    action = _choose(a, lines)
+    # Sample the blinking TAP TO NEXT prompt only on a reward screen.
+    for delay in (.35, .55, .7):
+        if action or not any("".join(t.split()).upper() == "GETREWARD" for t, _, _ in lines):
+            break
+        time.sleep(delay)
+        a = r.device.capture()
+        if r.overlay(a):
+            return False
+        lines = _lines(r, a)
+        action = _choose(a, lines)
     if not action:
         return False
     rule, target, areas = action
