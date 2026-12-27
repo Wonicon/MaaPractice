@@ -1,65 +1,91 @@
-"""Daily and weekly bulk claims. Do not enter limited or event missions."""
+"""Clear available rewards on the regular Mission panel, including rotating tabs."""
 import time
 
-from tech_runtime import Stop
+import cv2
+
+from tech_runtime import Stop, stable
+from inbox import RECEIPT, cleanup, gifts, home, season_pass, visible
 
 PANEL = "missions mission_x"
-DAY = PANEL+" md weekly_btn"
-WEEK = PANEL+" mw"
 BULK = (983, 617, 112, 43)
 TITLE = (574, 39, 131, 39)
-TABS = {DAY: ((205, 110, 115, 41), "デイリー", "daily"),
-        WEEK: ((184, 184, 149, 45), "ウィークリー", "weekly")}
+SIDEBAR = (164, 92, 210, 461)
 
 
-def claim(r, tab):
-    box, label, effect = TABS[tab]
-    _, a = r.wait(tab+" claim")
-    if (r.read(a, TITLE, line=True) != "ミッション" or r.read(a, box, line=True) != label
-            or r.read(a, BULK, line=True) != "一括受取"):
-        raise Stop("任务类型或一键领取文字复核失败")
-    r.send(tab+" claim", a, (1036, 637), extra=(TITLE, box, BULK), effect=effect)
+def targets(a):
+    # Compute positions from badges, not row numbers. The sidebar can scroll
+    # and a limited tab may only be partially visible at the lower edge.
+    mask = cv2.inRange(a[90:554, 338:378], (105, 20, 227), (180, 100, 255))
+    return sorted(min(550, int(y)+128)
+                  for x, y, w, h, area in cv2.connectedComponentsWithStats(mask)[2][1:]
+                  if 11 <= w <= 40 and 6 <= h <= 23 and area >= 45 and x <= 23 <= x+w+4)
 
 
-RECEIPT = "mission_reward mission_ok"
+def panel(r):
+    return r.wait(PANEL+" claim_off", PANEL+" claim", settle=.55)
 
 
-def settle(r, tab):
-    effect = TABS[tab][2]
-    if r.progress.effect != effect:
-        raise Stop("任务领取进度不符")
-    r.wait(RECEIPT, timeout=45)
-    r.ack("received")
-    r.nav(RECEIPT, (638, 526), tab)
-
-
-def visit(r, tab):
-    effect = TABS[tab][2]
+def collect(r):
     p = r.progress
-    time.sleep(.5)
-    rule, _ = r.wait(tab+" claim_off", tab+" claim")
-    if p.effect == effect:
-        if p.pending["session"] == r.device.target.created:
-            raise Stop("领取提交后需要重登确认")
-        r.ack("no remaining claim" if rule.endswith("claim_off")
-              else "unconfirmed after reconnect")
-    if not p.done(effect):
-        if rule.endswith("claim_off"):
-            p.record(effect, "nothing to collect")
-            return
-        claim(r, tab)
-        settle(r, tab)
-        time.sleep(.6)
-        next_rule, _ = r.wait(tab+" claim_off", tab+" claim")
-        p.record(effect, "nothing left" if next_rule.endswith("claim_off") else "more available")
+    rule, a = panel(r)
+    seen = set()
+    for _ in range(40):
+        if rule.endswith(" claim"):
+            if (r.read(a, TITLE, line=True) != "ミッション"
+                    or r.read(a, BULK, line=True) != "一括受取"):
+                raise Stop("未确认任务窗口及一键领取文字")
+            key = "mission_batch_" + str(len(p.data["verified"]))
+            r.send(rule, a, (1036, 637), extra=(TITLE, SIDEBAR, BULK), effect=key)
+            r.wait(RECEIPT, timeout=45)
+            r.ack("received")
+            r.nav(RECEIPT, (638, 526), PANEL)
+            seen.clear()
+        elif rows := targets(a):
+            y = rows[0]
+            if y in seen:
+                raise Stop("任务红点仍在，但领取按钮未亮")
+            seen.add(y)
+            r.send(rule, a, (252, y), extra=(SIDEBAR,))
+        else:
+            # Scan to the bottom even when the first screen has no markers.
+            r.scroll(rule, a, (253, 335), -120)
+            time.sleep(.8)
+            next_rule, b = panel(r)
+            if stable(a, b, SIDEBAR) and not targets(b) and next_rule == rule:
+                return
+            seen.clear()
+            rule, a = next_rule, b
+            continue
+        time.sleep(.55)
+        rule, a = panel(r)
+    raise Stop("任务分页或领奖次数超限")
 
 
 def mission(r):
-    rule, _ = r.nav("home mission_btn", (812, 561), DAY, WEEK)
-    if rule == WEEK and r.progress.effect != "weekly":
-        r.nav(WEEK, (260, 133), DAY)
-    if r.progress.effect != "weekly":
-        visit(r, DAY)
-    r.nav(DAY, (259, 206), WEEK)
-    visit(r, WEEK)
-    r.nav(WEEK, (1099, 57), "home")
+    p = r.progress
+    if p.pending:
+        if p.pending["session"] == r.device.target.created:
+            raise Stop("需重登核实奖励")
+        if p.effect.startswith("gift_batch_"):
+            gifts(r)
+        elif p.effect.startswith("pass_batch_"):
+            season_pass(r)
+        elif p.effect.startswith("mission_batch_") or p.effect in ("daily", "weekly"):
+            if "mission" in visible(home(r)):
+                raise Stop("上次任务领奖仍有红点，未重复提交")
+            r.ack("badge cleared on re-entry")
+        else:
+            raise Stop("未知的待核实操作")
+    for _ in range(4):
+        r.nav("home mission_btn", (812, 561), PANEL)
+        collect(r)
+        r.nav(PANEL, (1099, 57), "home")
+        if "pass" in visible(home(r)):
+            season_pass(r)
+        gifts(r)
+        cleanup(r)
+        remaining = visible(home(r))
+        if not {"mission", "gift", "pass", "news"}.intersection(remaining):
+            p.record("home_badges", remaining)
+            return
+    raise Stop("主页任务、通行证或礼物仍有可领标记")

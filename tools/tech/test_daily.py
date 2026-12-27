@@ -147,18 +147,33 @@ class DailyReplay(TestCase):
             ("trace_home_town_btn", (372, 666)), ("trace_town_exp_btn", (938, 85)),
             ("trace_slot1_exp_home", (139, 658)), ("login4", None)])
 
+    def replay_claims(self, events):
+        # These historic captures cover just the Mission panel. Use a
+        # stationary sidebar at its lower limit, never the Windows wheel.
+        import mission
+        self.p.start(["mission"])
+        self.timeline = iter(events)
+        self.advance()
+        with patch.object(self.r, "scroll"), patch.object(mission, "time"):
+            mission.collect(self.r)
+        self.assertIsNone(self.xy)
+        self.assertIsNone(self.p.effect)
+        self.p.finish()
+
     def test_daily_weekly(self):
-        self.play("mission", [
-            ("trace_home_mission_btn", (812, 561)), ("mission_day", (1036, 637)),
-            ("day_receipt", (638, 526)), ("day_after", (259, 206)),
-            ("mission_week", (1036, 637)), ("week_receipt", (638, 526)),
-            ("week_after", (1099, 57)), ("login4", None)])
-        self.assertEqual(set(self.p.data["completed"][0]["verified"]), {"daily", "weekly"})
+        from mission import targets
+        weekly = targets(self.image("day_after"))[0]
+        self.assertLess(abs(weekly-206), 8)
+        self.replay_claims([
+            ("mission_day", (1036, 637)), ("day_receipt", (638, 526)),
+            ("day_after", (252, weekly)), ("mission_week", (1036, 637)),
+            ("week_receipt", (638, 526)), ("week_after", None)])
+        self.assertEqual(set(self.p.data["completed"][0]["verified"]),
+                         {"mission_batch_0", "mission_batch_1"})
 
     def test_both_claims_disabled(self):
-        self.play("mission", [
-            ("trace_home_mission_btn", (812, 561)), ("day_after", (259, 206)),
-            ("week_after", (1099, 57)), ("login4", None)])
+        self.replay_claims([("week_after", None)])
+        self.assertFalse(self.p.data["completed"][0]["verified"])
 
 
 if __name__ == "__main__":

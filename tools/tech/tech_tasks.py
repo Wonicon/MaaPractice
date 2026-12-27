@@ -19,6 +19,14 @@ LOGIN = {
 }
 STAMP_HOME = "ev_stamp_title ev_stamp_home stamp_bright"
 BACK = {
+    "pass_title quest_back": (58, 650),
+    "challenge_title challenge_tab quest_back": (58, 648),
+    "quest_back event_title ev_tab": (58, 650),
+    "gift_title gift_x": (973, 79),
+    "club_title club_x": (1053, 107),
+    "clock_title exp_home": (139, 649),
+    "minigame_rules minigame_close": (1223, 54),
+    "minigame_title quest_back": (58, 648),
     "fs_confirm fs_zero": (972, 71),
     "quest_back ev_tab ev_first ev_period": (60, 650),
     STAMP_HOME: (138, 661),
