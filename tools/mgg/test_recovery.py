@@ -39,6 +39,26 @@ class RecoveryTests(unittest.TestCase):
         r.device = SimpleNamespace(target=SimpleNamespace(created="after"))
         return r
 
+    def test_mining_shortcut_follows_right_hand_timer(self):
+        r = self.service()
+        r.wait = Mock(return_value=(daily.HOME + " quest_btn", object()))
+        r.v = Mock()
+        r.nav = Mock()
+        for label, x in (("24時間19分", 1183), ("1時間5分", 1183),
+                         ("", 975), ("あと2日", 975), ("24時間75分", 975)):
+            with self.subTest(label=label):
+                r.v.read.return_value = label
+                r.open_dig("dig close")
+                self.assertEqual(r.nav.call_args.args[1], (x, 526))
+                self.assertEqual(r.nav.call_args.args[2], "dig close")
+
+    def test_mining_panel_already_open(self):
+        r = self.service()
+        r.wait = Mock(return_value=("dig close", object()))
+        r.nav = Mock()
+        self.assertEqual(r.open_dig("dig close"), r.wait.return_value)
+        r.nav.assert_not_called()
+
     def test_mining_toast_wait_preserves_original_price(self):
         self.p.start(["dig"])
         rule = "dig close quick_button"

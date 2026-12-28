@@ -138,16 +138,27 @@ class Daily(Runner):
         self.nav(source, (1236, 43), "event_next", "route route_btn", "relic_choice",
                  "maze_result", timeout=5)
 
+    def open_dig(self, *dest):
+        # The mining shortcut moves to the right when the adjacent banner
+        # disappears. Identify it by its timer, not the animated characters.
+        source = HOME + " quest_btn"
+        rule, a = self.wait(*dest, source)
+        if rule != source:
+            return rule, a
+        timer = (1109, 562, 148, 30)
+        if re.fullmatch(r"[0-9]{1,3}時間[0-5]?[0-9]分", self.v.read(a, timer, line=True)):
+            return self.nav(source, (1183, 526), *dest, extra=[timer], animated=True)
+        return self.nav(source, (975, 526), *dest, animated=True)
+
     def dig(self):
         if self.progress.done("free_quick"):
             return
         if self.progress.done("dig") or self.progress.effect == "free_quick":
-            self.nav(HOME + " quest_btn", (975, 526), "dig close", animated=True)
+            self.open_dig("dig close")
             self.free_quick()
             self.nav("dig close", (640, 650), HOME)
             return
-        rule, a = self.nav(HOME + " quest_btn", (975, 526), "dig close collect",
-                           "dig close dig_disabled", animated=True)
+        rule, a = self.open_dig("dig close collect", "dig close dig_disabled")
         if self.has(a, "dig_disabled"):
             time.sleep(.35)
             rule, a = self.wait("dig close collect", "dig close dig_disabled")
