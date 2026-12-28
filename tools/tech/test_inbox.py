@@ -24,6 +24,15 @@ class InboxTests(TestCase):
         self.r.progress.data = {"verified": {}}
         self.r.has.return_value = False
 
+    def test_displaced_promotions_do_not_block_cleanup(self):
+        with patch.object(inbox, "home", return_value=frame((1133, 87), (1243, 87))):
+            inbox.cleanup(self.r)
+        self.r.nav.assert_not_called()
+        self.r.wait.assert_not_called()
+        self.r.send.assert_not_called()
+        for name in ("subscription", "sale"):
+            self.r.progress.record.assert_any_call(name, "skipped: shortcut changed")
+
     def test_badges_exclude_inventory(self):
         a = frame((540, 532), (615, 532), (690, 532), (839, 532), (1044, 542))
         self.assertEqual(inbox.visible(a), ["news", "gift", "mission", "pass"])

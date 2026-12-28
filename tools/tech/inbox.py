@@ -127,7 +127,14 @@ def cleanup(r):
     for name in ("news", "event", "town", *VIEWS, "sale"):
         if name != "news" and p.data.get("observations", {}).get(name) == "viewed":
             continue
-        if name not in visible(home(r)):
+        frame = home(r)
+        if name not in visible(frame):
+            continue
+        # Seasonal banners can displace either promotional shortcut. A badge
+        # at the old coordinates alone does not identify its destination.
+        icon = {"sale": "home_flash", "subscription": "home_sub"}.get(name)
+        if icon and not r.has(frame, "home " + icon):
+            p.record(name, "skipped: shortcut changed")
             continue
         if name == "news":
             news(r)
