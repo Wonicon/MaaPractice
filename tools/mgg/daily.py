@@ -9,6 +9,7 @@ from runner import PREVIOUS_RANK, Runner, Stop, log
 
 HOME = "gift mission"
 LOGIN_BONUSES = {
+    "newyear_ten ten_close ten_move": (640, 630),
     "pickup_login pickup_x": (1236, 42),
     "monthly_calendar monthly_login pickup_x": (1236, 42),
     "gem_pass gem_pass_x": (1250, 30),
@@ -42,6 +43,10 @@ class Daily(Runner):
 
     def home(self, page):
         self.nav(page, (1089, 35), HOME, timeout=30)
+
+    def free_ten(self):
+        import free_ten
+        free_ten.run(self)
 
     def mail(self):
         if self.progress.done("world mail"):

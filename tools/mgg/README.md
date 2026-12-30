@@ -7,7 +7,7 @@
 | 命令 | 行为 |
 | --- | --- |
 | `.\MGG.cmd` | 只按原始截图校准游戏到 1280×720，无点击 |
-| `.\MGG.cmd daily --launch` | 必要时通过 DMM 启动，八项日常成功后关闭 MGG |
+| `.\MGG.cmd daily --launch` | 必要时通过 DMM 启动，日常成功后关闭 MGG |
 | `.\MGG.cmd daily --launch --keep-open` | 日常结束后保留游戏窗口 |
 | `.\MGG.cmd maze --launch --close-game` | 只跑迷宫，成功后关闭 MGG |
 | `.\MGG.cmd story` | 从活动首页或前篇关卡页推进 STORY QUEST FIRST。沿用当前编队，剧情快进，双选项选第一项，识别到 CLEAR 后停止。 |
@@ -20,7 +20,11 @@
 | `.\MGG.cmd mission` | 领取普通任务的日奖和可领的周奖 |
 | `.\MGG.cmd relic` | 仅在当前画面确认 RELIC GET 后关弹窗，等待底层页面，不代选遗物 |
 
-`daily` 顺序为世界共享邮箱 `mail`、普通采掘 `dig`、日周月免费礼包 `packs`、课外活动 `activity`、战术演习 `drills`、迷宫 `maze`、社团 `circle`、普通任务 `mission`。每项均可单独运行。不要同时运行旧前端。客户端不做付费时短、宝石抽卡或主线。
+`daily` 顺序为世界共享邮箱 `mail`、普通采掘 `dig`、日周月免费礼包 `packs`、限时免费十连 `free_ten`、课外活动 `activity`、战术演习 `drills`、迷宫 `maze`、社团 `circle`、普通任务 `mission`。每项均可单独运行。不要同时运行旧前端。客户端不做付费时短、宝石抽卡或主线。
+
+## 跨年免费十连
+
+`MGG.cmd free_ten` 可单跑。仅匹配「ゆく年くる年」每日免费十连，游戏显示每天 04:00 重置、截至 2027/01/09 03:59（按日本时间）。到期后不再加入日常。按钮直接提交，没有确认框，须同时核对活动图、期限、十连按钮和单个 0 钻。已抽或无法确认时跳过，不切换其他卡池。中断后只核对灰色按钮，不重抽。
 
 ## 任务结束后关闭游戏
 

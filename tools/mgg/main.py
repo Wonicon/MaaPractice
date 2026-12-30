@@ -5,6 +5,7 @@ import time
 
 import cv2
 import maze
+import free_ten
 import story
 import win32api
 import win32event
@@ -38,6 +39,9 @@ def recover(r):
     if r.progress.queue[:1] == ["drills"] and r.has(a, DRILL_CHOICE + " overlay_x"):
         r.nav(DRILL_CHOICE + " overlay_x", (1236, 43), QUEST)
         r.home(QUEST)
+        return
+    if r.progress.queue[:1] == ["free_ten"] and r.has(a, free_ten.PAGE):
+        free_ten.leave(r)
         return
     if r.has(a, PREVIOUS_RANK):
         r.nav(PREVIOUS_RANK, (1236, 43), "exercise house", animated=True)
@@ -180,7 +184,7 @@ def execute(args):
     for name in ("det.onnx", "rec.onnx", "keys.txt"):
         if not (ROOT / "resource/model/ocr" / name).is_file():
             raise FileNotFoundError(f"缺少 OCR 模型文件 {name}，未启动或终止游戏")
-    progress.prepare(args.command, STEPS, args.close_game)
+    progress.prepare(args.command, free_ten.daily_steps(STEPS), args.close_game)
     target = unique()
     fresh = target is None
     if args.command == "story":

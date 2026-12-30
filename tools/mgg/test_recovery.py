@@ -8,6 +8,8 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 import daily
+import free_ten
+from vision import single_ten_price
 import circle_tasks
 import circle_shop
 import legacy
@@ -16,6 +18,51 @@ import main
 import maze
 import runner
 from progress import Progress
+
+
+class FreeTenTests(unittest.TestCase):
+    def test_expiry(self):
+        end = free_ten.END
+        self.assertTrue(free_ten.active(end - free_ten.timedelta(seconds=1)))
+        self.assertFalse(free_ten.active(end))
+        with patch.object(free_ten, "active", return_value=False):
+            self.assertEqual(free_ten.daily_steps(("mail", "free_ten", "dig")), ("mail", "dig"))
+            r = Mock()
+            r.progress.done.return_value = False
+            r.progress.pending = None
+            free_ten.run(r)
+            r.nav.assert_not_called()
+            r.send.assert_not_called()
+
+    def test_price_prefix(self):
+        frame = np.full((720, 1280, 3), 255, dtype=np.uint8)
+        self.assertFalse(single_ten_price(frame))
+        frame[590, 1163] = 0
+        self.assertTrue(single_ten_price(frame))
+        frame[590, 1148] = 0
+        self.assertFalse(single_ten_price(frame))
+
+    def test_reject_wrong_date_or_price(self):
+        r = Mock()
+        r.has.side_effect = lambda a, rule: rule != free_ten.USED
+        for date, price, expected in [
+                ("2027/01/0903:59まで", "0", "free"),
+                ("2027/01/0903:59まで", "3000", "unknown"),
+                ("2027/02/0903:59まで", "0", "unknown")]:
+            r.v.read.side_effect = [date, price]
+            self.assertEqual(free_ten.state(r, None), expected)
+
+    @patch.object(free_ten, "active", return_value=True)
+    @patch.object(free_ten.time, "sleep")
+    @patch.object(free_ten, "state", return_value="free")
+    def test_pending_never_repeats(self, *_):
+        r = Mock()
+        r.wait.return_value = (free_ten.PAGE, None)
+        r.progress.done.return_value = False
+        r.progress.effect = free_ten.TAG
+        with self.assertRaises(runner.Stop):
+            free_ten.run(r)
+        r.send.assert_not_called()
 
 
 class RecoveryTests(unittest.TestCase):

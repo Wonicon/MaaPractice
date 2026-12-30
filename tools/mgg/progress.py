@@ -6,7 +6,7 @@ import time
 
 from device import OUT
 
-STEPS = ("mail", "dig", "packs", "activity", "drills", "maze", "circle", "mission")
+STEPS = ("mail", "dig", "packs", "free_ten", "activity", "drills", "maze", "circle", "mission")
 
 
 def atomic_json(path, data):

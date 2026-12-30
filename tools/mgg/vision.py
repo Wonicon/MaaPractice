@@ -24,6 +24,12 @@ def fingerprint(image, rect):
     return bits, [round(c) for c in cv2.mean(patch)[:3]]
 
 
+def single_ten_price(image):
+    # Check the full field on the final frame too. OCR may see a trailing zero.
+    _, cols = (image[581:606, 1106:1241].max(axis=2) < 180).nonzero()
+    return bool(len(cols) and cols.min() >= 49 and cols.max() <= 66)
+
+
 class Vision:
     def __init__(self, device):
         self.anchors = json.loads(Path(__file__).with_name("anchors.json").read_text("utf8"))
@@ -54,6 +60,8 @@ class Vision:
     def match(self, image, name):
         if name == "explore_status" and self.match(image, "helper_status"):
             return True
+        if name == "ten_zero" and not single_ten_price(image):
+            return False
         if name == "overlay_x":
             # The white X sits directly over changing reward artwork.
             patch = crop(image, (1218, 25, 38, 36))
