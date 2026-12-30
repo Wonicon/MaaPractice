@@ -97,11 +97,17 @@ class Daily(Runner):
         if rule in end:
             time.sleep(3)
             rule, _ = self.wait(REWARD, *end)
-        if rule == REWARD:
-            self.nav(REWARD, (640, 649), *end)
-            # The contribution animation sometimes starts after the OK dialog.
-            time.sleep(1)
-        rule, a = self.wait(*end, timeout=30)
+        # Contribution chests can show another receipt several seconds after
+        # the mission list reappears. Only dismiss recognized OK dialogs.
+        for _ in range(4):
+            if rule == REWARD:
+                self.nav(REWARD, (640, 649), *end)
+                time.sleep(4 if page == WEEK else 1)
+            rule, a = self.wait(REWARD, *end, timeout=30)
+            if rule != REWARD:
+                break
+        else:
+            raise Stop("任务奖励弹窗过多，暂停核对")
         self.words(a, clear if rule == clear else page + " claim")
         self.progress.record(effect, "cleared" if rule == clear else "claimed")
         self.ack(effect)

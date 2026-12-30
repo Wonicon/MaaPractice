@@ -385,6 +385,21 @@ class RecoveryTests(unittest.TestCase):
         r.send.assert_not_called()
         self.assertIn("unconfirmed", Progress(self.folder).data["verified"]["daily"])
 
+    @patch.object(daily.time, "sleep")
+    def test_delayed_circle_chest(self, sleep):
+        self.p.start(["circle"])
+        r = self.service()
+        r.nav, r.send, r.words = Mock(), Mock(), Mock()
+        page = daily.WEEK
+        r.send.side_effect = lambda rule, a, xy, effect: r.progress.mark(rule, effect, "test")
+        r.wait = Mock(side_effect=[(page + " claim", None), (daily.REWARD, None),
+                                   (daily.REWARD, None), (page + " claimed", None)])
+        r.claim(page)
+        r.send.assert_called_once()
+        self.assertEqual(r.nav.call_count, 2)
+        self.assertIn(daily.REWARD, r.wait.call_args_list[2].args)
+        self.assertTrue(Progress(self.folder).done(page))
+
     def test_claimed_week_skips_day(self):
         self.p.start(["mission"])
         self.p.mark("missions mw claim", "missions mw", "before")

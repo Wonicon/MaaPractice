@@ -15,11 +15,13 @@ BADGES = {
 
 
 def badge(a, x, y):
+    # A white digit (e.g. 6) leaves less pink inside the season pass dot.
+    minimum = 80 if (x, y) == BADGES["pass"] else 95
     patch = a[y-12:y+12, x-20:x+20]
     mask = cv2.inRange(patch, (105, 20, 227), (180, 100, 255))
     for left, top, width, height, area in cv2.connectedComponentsWithStats(mask)[2][1:]:
-        if (13 <= width <= 40 and 13 <= height <= 22 and area >= 95
-                and abs(top+height/2-12) <= 4 and left <= 23 and left+width >= 17):
+        if (13 <= width <= 40 and 13 <= height <= 22 and area >= minimum
+                and abs(top+height/2-12) <= 4 and abs(left+width/2-20) <= 6):
             return True
     return False
 

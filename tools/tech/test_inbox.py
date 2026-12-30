@@ -38,6 +38,12 @@ class InboxTests(TestCase):
         self.assertEqual(inbox.visible(a), ["news", "gift", "mission", "pass"])
         self.assertEqual(inbox.visible(frame((690, 532))), [])
 
+    def test_offset_background_and_hollow_pass_digit(self):
+        a = frame((626, 533))
+        cv2.circle(a, (1044, 542), 8, (137, 58, 255), -1)
+        cv2.circle(a, (1044, 542), 6, (255, 255, 255), -1)
+        self.assertEqual(inbox.visible(a), ["pass"])
+
     def test_unread_to_read(self):
         a = frame()
         self.r.wait.side_effect = [(inbox.NEWS+" news_read", a),

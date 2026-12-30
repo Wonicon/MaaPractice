@@ -77,6 +77,10 @@ class LoginBonusTests(unittest.TestCase):
         image = frame_with_text(lines, None)
         self.assertEqual(bonus._choose(image, lines)[0], "bonus_tap")
         self.assertIsNone(bonus._choose(image, lines[:2] + lines[3:]))
+        daily = lines[:3] + [("元手にこれ、使って?", (961, 543, 161, 18), .81)]
+        self.assertEqual(bonus._choose(image, daily)[0], "bonus_tap")
+        self.assertIsNone(bonus._choose(image, daily[:2] + daily[3:]))
+        self.assertIsNone(bonus._choose(image, daily + [("購入", (961, 543, 161, 18), .99)]))
         for text in ("購入", "確認", "消費しますか?", "別の質問?"):
             self.assertIsNone(bonus._choose(image, lines + [(text, lines[-1][1], .97)]))
 
