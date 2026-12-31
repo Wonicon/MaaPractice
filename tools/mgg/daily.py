@@ -114,9 +114,16 @@ class Daily(Runner):
 
     def circle_day(self):
         self.nav(HOME + " circle_btn", (546, 661), "circle circle_mission")
-        page, _ = self.nav("circle circle_mission", (1018, 121), DAY, WEEK)
+        page, _ = self.nav("circle circle_mission", (1018, 121), DAY, WEEK, REWARD)
+        if page == REWARD:
+            page = self.circle_entry_reward()
         if page == WEEK:
             self.nav(WEEK, (72, 317), DAY)
+
+    def circle_entry_reward(self):
+        # A contribution chest can open immediately upon entering missions.
+        page, _ = self.nav(REWARD, (640, 649), DAY, WEEK)
+        return page
 
     def circle_week(self):
         self.nav(DAY + " cw_btn", (72, 404), WEEK)

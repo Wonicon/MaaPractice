@@ -103,6 +103,14 @@ class LoginBonusTests(unittest.TestCase):
             self.check([EXPIRED, OK, risk], ok_x=549)
             self.check([REWARD, risk])
 
+    def test_winter_login_question(self):
+        days = [(f"{i}日目", (90 + i * 125, 332, 50, 24), .99) for i in range(1, 6)]
+        lines = days + [("寒くはない?", (961, 495, 99, 22), .95)]
+        image = frame_with_text(lines)
+        self.assertEqual(bonus._choose(image, lines)[0], "bonus_day")
+        self.assertIsNone(bonus._choose(image, lines[2:]))
+        self.assertIsNone(bonus._choose(image, days + [("寒くはない?", (461, 495, 99, 22), .95)]))
+
     def test_overlay_precedes_ocr(self):
         r = Mock()
         r.overlay.return_value = "sale tap_close"

@@ -400,6 +400,13 @@ class RecoveryTests(unittest.TestCase):
         self.assertIn(daily.REWARD, r.wait.call_args_list[2].args)
         self.assertTrue(Progress(self.folder).done(page))
 
+    def test_circle_entry_chest(self):
+        r = self.service()
+        r.nav = Mock(side_effect=[None, (daily.REWARD, None), (daily.DAY, None)])
+        r.circle_day()
+        self.assertIn(daily.REWARD, r.nav.call_args_list[1].args)
+        r.nav.assert_called_with(daily.REWARD, (640, 649), daily.DAY, daily.WEEK)
+
     def test_claimed_week_skips_day(self):
         self.p.start(["mission"])
         self.p.mark("missions mw claim", "missions mw", "before")

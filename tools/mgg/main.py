@@ -43,6 +43,11 @@ def recover(r):
     if r.progress.queue[:1] == ["free_ten"] and r.has(a, free_ten.PAGE):
         free_ten.leave(r)
         return
+    if (r.progress.queue and r.progress.queue[0] in ("drills", "maze", "circle")
+            and not r.progress.pending and r.progress.data["last_ui"] == "circle circle_mission"
+            and r.has(a, REWARD)):
+        r.home(r.circle_entry_reward())
+        return
     if r.has(a, PREVIOUS_RANK):
         r.nav(PREVIOUS_RANK, (1236, 43), "exercise house", animated=True)
         r.home("exercise house")

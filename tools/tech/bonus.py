@@ -67,7 +67,7 @@ def _choose(image, lines):
     # Daily and seasonal login characters ask questions on the right.
     # Exempt only that dialogue, and only with a matching calendar/receipt.
     risks = [(t, b) for t, b, _ in lines if _risk.search(t)]
-    if any(x < 900 or y < 480 or not re.fullmatch(r"[・.]*ん[?]お礼なんて?いいって[・.。]*|元手にこれ、使って[?]", t)
+    if any(x < 900 or y < 480 or not re.fullmatch(r"[・.]*ん[?]お礼なんて?いいって[・.。]*|(?:元手にこれ、使って|寒くはない)[?]", t)
            for t, (x, y, _, _) in risks):
         return None
     ok = _ok(image)
