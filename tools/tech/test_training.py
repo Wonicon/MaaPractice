@@ -70,6 +70,7 @@ class TrainingTests(unittest.TestCase):
         for k in ("love", "limit", "skill"):
             self.p.record("train:"+k, dict(before=0, skipped="insufficient"))
         self.r.progress = Progress(self.tmp, steps=("reinforce",))
+        self.r.wait.return_value = ("tr_map_level", None)
         self.r.ack.side_effect = lambda result: self.r.progress.resolve("train:level", result)
         with patch.object(tr, "_stable", return_value=((260, ()), None)):
             tr.train(self.r)

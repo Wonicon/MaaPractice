@@ -17,7 +17,7 @@ def frame(name):
 class SaleRecheck(TestCase):
     def setUp(self):
         self.r = Daily.__new__(Daily)
-        self.r.device = Mock()
+        self.r.device = Mock(client_size=rt.SIZE, client_point=lambda xy: xy)
         self.r.has = lambda frame, rule: rule in frame
         self.r.overlay = lambda frame: "sale tap_close" if "tap_close" in frame else None
         for name in ("check_job", "check_cancel", "log", "gui"):
@@ -49,7 +49,7 @@ class Transitions(TestCase):
         self.p = Progress(tmp.name, steps=rt.STEPS)
         self.p.start(["reinforce"])
         self.r = Daily.__new__(Daily)
-        self.r.device = Mock()
+        self.r.device = Mock(client_size=rt.SIZE, client_point=lambda xy: xy)
         self.r.device.target.created = "session"
         self.r.progress = self.p
         self.r.last_popup = None

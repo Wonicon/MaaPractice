@@ -7,6 +7,9 @@ from tech_tasks import RAID_MENU
 
 LIST = "raid_ticket raid_house raid_challenge"
 SELECTED = LIST+" power85 cost3"
+BEGINNER = LIST+" raid_lock power25 cost1"
+INTERMEDIATE = LIST+" raid_lock power50 cost2"
+TIERS = {85000: (SELECTED, 3), 50000: (INTERMEDIATE, 2), 25000: (BEGINNER, 1)}
 ROW = (175, 367, 98, 32)
 BALANCE = (900, 17, 124, 32)
 POWER = (925, 162, 95, 33)
@@ -20,18 +23,22 @@ QUICK = ((1109, 582, 140, 46), (1120, 622, 117, 41))
 
 def balance(r, a):
     text = r.read(a, BALANCE, line=True)
+    if not text:
+        # Keep the entire number field. Short balances can need vertical padding.
+        text = r.read(a, (900, 14, 127, 40), line=True)
     if not re.fullmatch(r"\d{1,5}|\d{1,2},\d{3}", text):
         raise Stop("团本余票无法确认")
     return int(text.replace(",", ""))
 
 
-def verify(r):
+def verify(r, power):
+    rule, cost = TIERS[power]
     previous = None
     for _ in range(3):
-        _, a = r.wait(SELECTED)
+        _, a = r.wait(rule)
         fields = tuple(r.read(a, rect, line=True) for rect in (POWER, COST, CHALLENGE))
         n = balance(r, a)
-        if fields != ("85,000", "3", "挑戦"):
+        if fields != (f"{power:,}", str(cost), "挑戦"):
             raise Stop("团本推荐战力、默认消耗或挑战按钮不符")
         if n == previous:
             return n, a
@@ -43,7 +50,10 @@ def verify(r):
 def open_list(r):
     r.nav("home quest_btn", (724, 668), RAID_MENU, timeout=45)
     r.nav(RAID_MENU, (1158, 54), LIST, timeout=50)
-    rule, a = r.wait(SELECTED, LIST+" tier85", LIST)
+    rule, a = r.wait(BEGINNER, INTERMEDIATE, SELECTED, LIST+" tier85", LIST, settle=.5)
+    for power in (25000, 50000):
+        if rule == TIERS[power][0] and r.read(a, ROW, line=True) == f"{power:,}":
+            return power
     if rule != SELECTED:
         if not r.has(a, "tier85") or r.read(a, ROW, line=True) != "85,000":
             # Use a known element with an unlocked second row.
@@ -52,35 +62,42 @@ def open_list(r):
         if r.read(a, ROW, line=True) != "85,000":
             raise Stop("列表中未确认 85,000 档")
         r.nav(LIST+" tier85", (216, 381), SELECTED, extra=(ROW,))
+    return 85000
 
 
-def challenge(r):
+def challenge(r, power=85000):
     p = r.progress
     if p.queue[:1] != ["raid"] or p.done("raid") or p.pending:
         raise Stop("已提交或当前不在团本任务，禁止重复挑战")
-    n, a = verify(r)
-    if n < 3:
+    rule, cost = TIERS[power]
+    n, a = verify(r, power)
+    if n < cost:
         p.record("raid", "insufficient tickets")
         r.nav(LIST, (138, 647), "home")
         return False
-    p.record("raid", dict(before=n, cost=3, power=85000))
-    r.send(SELECTED, a, (1157, 571), extra=(POWER, COST, CHALLENGE, BALANCE), effect="raid")
+    p.record("raid", dict(before=n, cost=cost, power=power))
+    r.send(rule, a, (1157, 571), extra=(POWER, COST, CHALLENGE, BALANCE), effect="raid")
     return True
+
+
+def valid_tier(info):
+    return info.get("power") in TIERS and TIERS[info["power"]][1] == info.get("cost")
 
 
 def quick_match(r):
     p = r.progress
     info = p.data["observations"]["raid"]
     if (p.effect != "raid" or p.pending["session"] != r.device.target.created
-            or info.get("matching") or info.get("cost") != 3 or info.get("power") != 85000):
+            or info.get("matching") or not valid_tier(info)):
         raise Stop("缺少本次挑战记录或已匹配")
-    _, a = r.wait(PREP, timeout=45)
-    if (r.read(a, ROOM_POWER, line=True) != "85,000"
+    rule = PREP if info["power"] == 85000 else "quick create_room"
+    _, a = r.wait(rule, timeout=45)
+    if (r.read(a, ROOM_POWER, line=True) != f"{info['power']:,}"
             or "".join(r.read(a, rect, line=True) for rect in QUICK) != "クイックマッチ"):
         raise Stop("匹配档位或按钮复核失败")
     # Keep the same pending operation across the challenge and match screens.
     p.record("raid", dict(info, matching=True))
-    r.send(PREP, a, (1179, 622), extra=(ROOM_POWER, *QUICK))
+    r.send(rule, a, (1179, 622), extra=(ROOM_POWER, *QUICK))
 
 
 def return_home(r):
@@ -90,7 +107,7 @@ def return_home(r):
 def check_debit(r):
     p = r.progress
     info = p.data["observations"]["raid"]
-    if (p.effect != "raid" or info["cost"] != 3 or info["power"] != 85000):
+    if (p.effect != "raid" or not valid_tier(info)):
         raise Stop("团本提交与检查点不符")
     # The board can briefly show a placeholder balance before LOADING.
     _, a = r.wait(LIST, settle=2)
@@ -119,15 +136,15 @@ def raid(r):
         r.nav(RAID_MENU, (1158, 54), LIST, timeout=50)
         check_debit(r)
         return
-    open_list(r)
-    if not challenge(r):
+    power = open_list(r)
+    if not challenge(r, power):
         return
     quick_match(r)
     finish_battle(r)
 
 
 def finish_battle(r):
-    result, _ = r.wait(RESULT, "result_home rematch", timeout=360)
+    result, _ = r.wait(RESULT, "result_home rematch", timeout=360, settle=2.5)
     finish_result(r, result)
 
 

@@ -44,6 +44,7 @@ BACK = {
     COUNTER: (962, 81), "town house": (175, 667), EXP: (139, 657),
     RAID_MENU: (60, 650),
     "raid_ticket raid_house raid_challenge": (139, 650),
+    "training_title training_normal": (58, 647),
     "tr_hub quest_back": (60, 650),
     "tr_confirm": (532, 562), "tr_short": (640, 493),
     "tr_prep": (58, 647),
@@ -74,6 +75,8 @@ class Daily(Runner):
             return a[35:55, 510:561].mean() > 235
         if name.startswith("ev_"):
             import season
+            if name == "ev_tab" and self.has(a, "event_title event_selected"):
+                return True
             if name in ("ev_wallet", "ev_cash"):
                 icon = "season_coin" if name == "ev_wallet" else "season_cash"
                 if super().match(a, icon) and season.locate(a, name[3:])[0] >= .72:
@@ -120,6 +123,16 @@ class Daily(Runner):
 
     def lobby(self, startup=False):
         """Leave only known pages. Require the actual title after a network error."""
+        if startup and self.progress.queue[:1] == ["event"] and not self.progress.pending:
+            # Dismiss a late story overlay before leaving via the known map.
+            # Re-enter and verify the event banner before resuming gameplay.
+            import season
+            a = self.device.capture()
+            if self.has(a, season.UNLOCK):
+                self.send(season.UNLOCK, a, (640, 636), animated=True)
+                _, a = self.wait(season.REWARD, season.MAP)
+            if self.has(a, season.REWARD):
+                self.send(season.REWARD, a, (639, 525))
         logging_in = startup
         retried = False
         submitted = False

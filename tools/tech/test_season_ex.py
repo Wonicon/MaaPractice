@@ -56,6 +56,65 @@ class ExTests(unittest.TestCase):
         r.send.assert_not_called()
         r.nav.assert_called_once_with(ex.DECK, (59, 666), ex.BOARD)
 
+    def test_first_stage_trial_stops_before_second_stage(self):
+        r = self.r
+        r.device.try_first_ex = True
+        r.progress.record.side_effect = r.progress.data["observations"].__setitem__
+        r.wait.side_effect = [(ex.BOARD, None), (ex.RESULT, None), (ex.DECK, None)]
+        r.read.return_value = "EXバトル1"
+        with patch.object(ex, "next_stage", return_value=(631, 281)), \
+                patch.object(ex, "open_stage", return_value=98), patch.object(ex, "log"), \
+                patch.object(ex, "launch") as launch, patch.object(ex, "verify", side_effect=[
+                    ((1, 98, 35000, 26000), None), ((2, 107), None)]):
+            self.assertEqual(ex.advance(r, 0)["stage"], 1)
+            launch.assert_called_once()
+        self.assertEqual(r.progress.data["observations"]["ex_trial"], 0)
+
+    def test_defeat_returns_to_list_and_checks_tickets(self):
+        r = self.r
+        p = r.progress
+        p.pending = {"session": 9}
+        r.device.target.created = 9
+        p.effect = "season_ex_0_1"
+        p.data["observations"][p.effect] = dict(stage=1, lane=0, before=98)
+        r.wait.side_effect = [(ex.DEFEAT, None), (ex.BOARD, None)]
+        r.read.return_value = "EXバトル1"
+        with patch.object(ex, "open_stage", return_value=98), \
+                patch.object(ex, "next_stage", return_value=(300, 281)):
+            ex.finish_defeat(r, ex.TIPS, None)
+        r.ack.assert_called_once_with(dict(result="defeat", after=98))
+        self.assertEqual(r.send.call_args_list, [
+            call(ex.TIPS, None, (639, 671), animated=True),
+            call(ex.DEFEAT, None, (781, 534), extra=(ex.LOST_NAME,))])
+
+    def test_prior_trial_never_issues_another_challenge(self):
+        r = self.r
+        r.device.try_first_ex = True
+        r.progress.data["observations"]["ex_trial"] = 0
+        r.read.return_value = "EXバトル1"
+        r.wait.return_value = (ex.BOARD, None)
+        with patch.object(ex, "next_stage", return_value=(300, 281)), \
+                patch.object(ex, "open_stage", return_value=98), \
+                patch.object(ex, "verify", return_value=((1, 98, 35000, 26000), None)):
+            ex.advance(r, 0)
+        r.send.assert_not_called()
+
+    def test_skip_only_if_every_open_first_stage_is_blocked(self):
+        r = self.r
+        r.wait.return_value = (ex.BOARD, None)
+        limit = dict(stage=1, team=26000, power=35000, tickets=98)
+        with patch.object(ex, "open_board", side_effect=[True, False, True, True]), \
+                patch.object(ex, "advance", side_effect=[limit, limit, None]), \
+                patch.object(ex, "cleared", return_value={}), patch.object(ex, "back_to_hub"), \
+                patch.object(ex, "sweep_stage") as sweep, patch.object(ex, "log"):
+            ex.battles(r)
+            r.progress.record.assert_called_once_with("ex_blocked", [limit])
+            with self.assertRaises(Stop):
+                ex.battles(r)
+            r.progress.data["observations"]["ex_blocked"] = [limit]
+            ex.bonus(r)
+            sweep.assert_not_called()
+
     def test_112_tickets_in_three_batches_with_sticky_counter(self):
         r = self.r
         state = [3, 112, 1]

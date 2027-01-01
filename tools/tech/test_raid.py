@@ -33,6 +33,37 @@ class OneRaid(TestCase):
         self.r.send.assert_not_called()
         self.assertFalse(self.p.pending)
 
+    def test_beginner_verifies_cost_and_room(self):
+        self.r.wait.return_value = (raid.BEGINNER, None)
+        self.r.read.side_effect = ["25,000", "1", "挑戦", "420"]*2
+        self.assertTrue(raid.challenge(self.r, 25000))
+        info = self.p.data["observations"]["raid"]
+        self.assertEqual(info, dict(before=420, cost=1, power=25000))
+        self.p.mark(raid.BEGINNER, "raid", "first")
+        self.r.read.side_effect = ["85,000"]
+        with self.assertRaises(Stop):
+            raid.quick_match(self.r)
+        self.assertNotIn("matching", info)
+        self.r.read.side_effect = ["25,000", "クイック", "マッチ"]
+        raid.quick_match(self.r)
+        self.assertTrue(self.p.data["observations"]["raid"]["matching"])
+
+    def test_locked_next_tier_after_beginner_clear(self):
+        self.r.nav.return_value = raid.LIST, None
+        self.r.wait.return_value = raid.INTERMEDIATE, None
+        self.r.read.side_effect = ["50,000"] + ["50,000", "2", "挑戦", "419"]*2
+        power = raid.open_list(self.r)
+        self.assertEqual(power, 50000)
+        self.assertTrue(raid.challenge(self.r, power))
+        self.assertEqual(self.p.data["observations"]["raid"]["cost"], 2)
+
+    def test_beginner_rejects_higher_ticket_cost(self):
+        self.r.read.side_effect = ["25,000", "3", "挑戦", "420"]
+        with self.assertRaises(Stop):
+            raid.challenge(self.r, 25000)
+        self.r.send.assert_not_called()
+        self.assertFalse(raid.valid_tier(dict(power=25000, cost=3)))
+
     def test_low_ticket_balance(self):
         self.r.read.side_effect = ["85,000", "3", "挑戦", "2"]*2
         self.assertFalse(raid.challenge(self.r))

@@ -24,7 +24,7 @@ def evidence(device, name):
     if device is None:
         return
     try:
-        cv2.imwrite(str(OUT / (name + ".png")), device.capture())
+        cv2.imwrite(str(device.folder / (name + ".png")), device.capture())
     except Exception as exc:
         log("capture_unavailable", reason=str(exc))
 
@@ -58,7 +58,41 @@ def new_session(progress, target, reason, *, manual=False):
     return binding
 
 
-def run(progress, target, *, startup, budget):
+def native_device(target):
+    return Device(target=target, game=TECH, folder=OUT)
+
+
+def recover_receipt(progress, target, factory):
+    if (progress.pending
+            and progress.pending.get("session") == target.created
+            and (progress.effect in ("free_stone", "raid") or progress.effect.startswith("train:"))):
+        # Preserve an existing receipt in the process that submitted it.
+        import stone
+        import training
+        import raid
+        device = factory(target)
+        device.align()
+        runner = Daily(device, progress)
+        receipt = device.capture()
+        if (progress.queue[:1] == ["stone"] and progress.effect == "free_stone"
+                and runner.has(receipt, "fs_receipt")):
+            stone.confirm_receipt(runner, receipt)
+        elif (progress.queue[:1] == ["raid"] and progress.effect == "raid"
+                and runner.has(receipt, raid.RESULT)):
+            raid.finish_result(runner, raid.RESULT)
+        elif (progress.queue[:1] == ["raid"] and progress.effect == "raid"
+                and progress.data.get("observations", {}).get("raid", {}).get("result")
+                and runner.has(receipt, raid.LIST)):
+            raid.check_debit(runner)
+        elif (progress.queue[:1] == ["reinforce"] and progress.effect.startswith("train:")
+                and runner.has(receipt, "tr_result")):
+            course = progress.effect.split(":")[1]
+            record = progress.data.get("observations", {}).get(progress.effect, {})
+            if course in training.COURSES and record.get("count") == 2:
+                training.finish_sweep(runner, "tr_map_"+course, record["before"], record["cost"])
+
+
+def run(progress, target, *, startup, budget, factory=native_device, reopen=None):
     device = runner = None
     retried = task_returned = False
     while True:
@@ -69,7 +103,7 @@ def run(progress, target, *, startup, budget):
             if runner is None:
                 if progress.pending and progress.pending.get("session") in (None, target.created):
                     raise Stop("必须在新进程核对上次提交，已保留进度")
-                device = Device(target=target, game=TECH, folder=OUT)
+                device = factory(target)
                 device.align(startup=startup)
                 runner = Daily(device, progress)
             runner.lobby(startup=startup)
@@ -100,7 +134,7 @@ def run(progress, target, *, startup, budget):
                 log("stopped", task=step, reason=str(exc))
                 raise Stop(f"自动重启额度耗尽，已保留进度。{exc}") from exc
             budget -= 1
-            target = new_session(progress, target, str(exc))
+            target = (reopen or new_session)(progress, target, str(exc))
             device = runner = None
             startup = True
             retried = False
@@ -118,13 +152,17 @@ def execute(args):
     if args.command == "align":
         Device(args.launch, game=TECH, folder=OUT).align(startup=args.launch)
         return
-    progress = Progress(OUT, steps=TASKS)
-    if args.command == "resume" and not progress.queue:
-        print("没有待恢复的任务")
-        return
+    if args.command != "pwa":
+        progress = Progress(OUT, steps=TASKS)
+        if args.command == "resume" and not progress.queue:
+            print("没有待恢复的任务")
+            return
     for name in ("det.onnx", "rec.onnx", "keys.txt"):
         if not (OCR / name).is_file() or not (OCR / name).stat().st_size:
             raise Stop(f"缺少 OCR 模型文件 {OCR / name}，未启动或终止游戏")
+    if args.command == "pwa":
+        import pwa
+        return pwa.execute(args, run, recover_receipt)
     progress.prepare(args.command, STEPS, args.close_game)
 
     target = unique(TECH)
@@ -136,29 +174,8 @@ def execute(args):
     else:
         if target is None:
             target = connect(TECH, launch=args.launch or args.command == "resume")
-        if (args.command == "resume" and progress.pending
-                and progress.pending.get("session") == target.created
-                and (progress.effect in ("free_stone", "raid") or progress.effect.startswith("train:"))):
-            # Preserve an existing receipt in the process that submitted it.
-            import stone
-            import training
-            import raid
-            device = Device(target=target, game=TECH, folder=OUT)
-            device.align()
-            runner = Daily(device, progress)
-            receipt = device.capture()
-            if (progress.queue[:1] == ["stone"] and progress.effect == "free_stone"
-                    and runner.has(receipt, "fs_receipt")):
-                stone.confirm_receipt(runner, receipt)
-            elif (progress.queue[:1] == ["raid"] and progress.effect == "raid"
-                    and runner.has(receipt, raid.RESULT)):
-                raid.finish_result(runner, raid.RESULT)
-            elif (progress.queue[:1] == ["reinforce"] and progress.effect.startswith("train:")
-                    and runner.has(receipt, "tr_result")):
-                course = progress.effect.split(":")[1]
-                record = progress.data.get("observations", {}).get(progress.effect, {})
-                if course in training.COURSES and record.get("count") == 2:
-                    training.finish_sweep(runner, "tr_map_"+course, record["before"], record["cost"])
+        if args.command == "resume":
+            recover_receipt(progress, target, native_device)
         if progress.pending and (not progress.pending.get("session")
                                  or progress.pending["session"] == target.created):
             if not budget:
@@ -176,12 +193,18 @@ def main(argv=None):
                + "。event 单独执行季节活动。stamp 单独执行末格集章活动。"
                  "resume 继续未完成的任务。restart 会强制结束已核实的游戏进程，通过 DMM 重开并续跑。")
     parser.add_argument("command", nargs="?", default="align",
-                        choices=("align", "daily", "resume", "restart", *TASKS))
+                        choices=("align", "pwa", "daily", "resume", "restart", *TASKS))
     parser.add_argument("--launch", action="store_true", help="未运行时通过 DMM 启动")
+    parser.add_argument("--profile", help="仅执行指定编号的 PWA 账号")
+    parser.add_argument("--event", action="store_true", help="PWA 日常后追加季节活动")
     close_options(parser)
     parser.add_argument("--restarts", type=int, default=1, choices=range(4),
                         help="本次运行最多自动重启几次，0 禁用。手动 restart 另计")
     args = parser.parse_args(argv)
+    if args.command != "pwa" and (args.profile or args.event):
+        parser.error("--event 和 --profile 仅支持 pwa")
+    if args.command == "pwa" and args.close_game is False:
+        parser.error("PWA 串行运行不支持 --keep-open")
     mutex = win32event.CreateMutex(None, False, r"Local\MaaIntegratedMGG")
     try:
         if win32api.GetLastError() == 183:

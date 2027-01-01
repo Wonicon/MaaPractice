@@ -43,6 +43,12 @@ class Stalled(RuntimeError):
 
 
 class Device:
+    client_size = SIZE
+
+    @staticmethod
+    def client_point(xy):
+        return xy
+
     def __init__(self, launch=False, *, target=None, game=MGG, folder=OUT,
                  mouse=MaaWin32InputMethodEnum.LegacyEvent,
                  screencap=MaaWin32ScreencapMethodEnum.FramePool):

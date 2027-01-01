@@ -471,3 +471,4 @@ cache/
 maafw/
 
 *.mpe.json
+/tech-pwa.local.json

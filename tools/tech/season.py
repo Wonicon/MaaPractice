@@ -9,7 +9,7 @@ import time
 import cv2
 import numpy as np
 
-from tech_runtime import ASSETS, Stop, WaitExpired, log, stable
+from tech_runtime import ASSETS, Interrupted, Stop, WaitExpired, log, stable
 from vision import crop
 
 UI = json.loads(Path(__file__).with_name("season_ui.json").read_text("utf8"))
@@ -249,7 +249,14 @@ def advance(r):
                 _, a = r.wait(PARTY)
                 if r.read(a, (85, 38, 137, 32), line=True) != "固定パーティ":
                     raise Stop("无法核实固定队伍")
-            r.send(rule, a, clicks[rule], animated=rule == UNLOCK)
+            try:
+                r.send(rule, a, clicks[rule], animated=rule == UNLOCK)
+            except Interrupted:
+                # Edge may present FUNCTION UNLOCK during the pointer warning.
+                if rule != REWARD:
+                    raise
+                rule, a = r.wait(UNLOCK, timeout=3)
+                r.send(rule, a, clicks[rule], animated=True)
         prev = rule
         time.sleep(.8)
     raise Stop("剧情步骤超限")

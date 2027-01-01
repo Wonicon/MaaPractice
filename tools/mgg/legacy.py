@@ -101,6 +101,13 @@ def quiet(timeout=60, idle=IDLE_SECONDS):
     raise RuntimeError("鼠标持续使用中，已暂停任务")
 
 
+def over_window(game, point):
+    hit = gui.WindowFromPoint(point)
+    return hit == game or (hit and gui.IsChild(game, hit)
+                           and gui.GetClassName(game) == "Chrome_WidgetWin_1"
+                           and gui.GetClassName(hit) == "Chrome_RenderWidgetHostHWND")
+
+
 class Mouse:
     def __init__(self, game, xy):
         self.game = game
@@ -114,7 +121,7 @@ class Mouse:
     def foreground(self, log):
         self.log = log
         self.expected_focus = self.focus
-        if self.focus == self.game and gui.WindowFromPoint(self.point) == self.game:
+        if self.focus == self.game and over_window(self.game, self.point):
             return
         check_cancel()
         if (busy() or api.GetLastInputInfo() != self.last_input
@@ -133,7 +140,7 @@ class Mouse:
             time.sleep(.015)
         # Windows can deny activation even while idle. Temporarily raise the
         # bound game without activating it. Restore its band on every exit.
-        if (gui.WindowFromPoint(self.point) != self.game
+        if (not over_window(self.game, self.point)
                 and gui.GetForegroundWindow() == self.focus
                 and api.GetLastInputInfo() == self.last_input
                 and gui.GetCursorPos() == self.position and not busy()
@@ -144,9 +151,9 @@ class Mouse:
                              con.SWP_NOMOVE | con.SWP_NOSIZE | con.SWP_NOACTIVATE)
             self.raised = True
             time.sleep(.08)
-            log("raise_window", visible=gui.WindowFromPoint(self.point) == self.game)
+            log("raise_window", visible=over_window(self.game, self.point))
         log("foreground", activated=gui.GetForegroundWindow() == self.game,
-            visible=gui.WindowFromPoint(self.point) == self.game)
+            visible=over_window(self.game, self.point))
 
     def ready(self):
         check_cancel()
@@ -156,7 +163,7 @@ class Mouse:
             "input": api.GetLastInputInfo() == self.last_input,
             "focus": gui.GetForegroundWindow() == self.expected_focus,
             "position": gui.ClientToScreen(self.game, self.xy) == self.point,
-            "visible": gui.WindowFromPoint(self.point) == self.game,
+            "visible": over_window(self.game, self.point),
         }
         failed = [key for key, ok in checks.items() if not ok]
         if failed:

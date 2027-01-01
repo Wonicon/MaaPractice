@@ -9,7 +9,7 @@ from maa.resource import Resource
 from maa.tasker import Tasker
 
 from device import ROOT, SIZE, Stalled, MaaJobFailed, check_job, gui
-from legacy import legacy_input
+from legacy import legacy_input, over_window
 from lifecycle import Game, check_cancel
 from vision import Vision, crop, fingerprint
 
@@ -21,7 +21,10 @@ ASSETS = ROOT / "resource_tech/image"
 ANCHORS = json.loads(Path(__file__).with_name("anchors.json").read_text("utf8"))
 TITLE = "title title_menu"
 NETWORK = "network network_x"
-POPUPS = {"sale tap_close": (640, 676), "player_rank rank": (600, 646),
+POPUPS = {"raid_talk guide_mirai": (359, 545),
+          "raid_hint1 raid_hint_face": (537, 480),
+          "challenge_talk guide_mirai": (359, 545),
+          "sale tap_close": (640, 676), "player_rank rank": (600, 646),
           "expiry_title expiry_close expiry_ok": (933, 85)}
 
 
@@ -194,7 +197,8 @@ class Runner:
             cv2.imwrite(str(OUT / ("trace_" + rule.replace(" ", "_") + ".png")), ref)
         x, y = xy
         d = self.device
-        with legacy_input(d.h, xy, log, label="Tech") as mouse:
+        client_xy = d.client_point(xy)
+        with legacy_input(d.h, client_xy, log, label="Tech") as mouse:
             if not popup:
                 self.progress.mark(rule, effect, d.target.created)
             try:
@@ -217,7 +221,7 @@ class Runner:
                 if not animated and not stable(ref, a, (x-22, y-10, 44, 20)):
                     raise Interrupted("点击位置尚未稳定 " + rule)
                 d.guard()
-                if gui.GetClientRect(d.h)[2:] != SIZE or not mouse.ready():
+                if gui.GetClientRect(d.h)[2:] != d.client_size or not mouse.ready():
                     raise Interrupted("游戏被遮挡、窗口变化或用户正在操作，未点击")
                 if time.monotonic()-start > .15:
                     raise Interrupted("复核帧已过期")
@@ -231,7 +235,7 @@ class Runner:
                         win32api.SetCursorPos(mouse.point)
                         time.sleep(.09)
                         if (gui.GetForegroundWindow() != d.h or gui.GetCursorPos() != mouse.point
-                                or gui.WindowFromPoint(mouse.point) != d.h):
+                                or not over_window(d.h, mouse.point)):
                             raise Stop("滚动位置发生变化")
                         # MaaFW 5.10.1 LegacyEvent moves to (-1,-1) for post_scroll.
                         win32api.mouse_event(win32con.MOUSEEVENTF_WHEEL, 0, 0, scroll, 0)
@@ -245,9 +249,9 @@ class Runner:
                         latest = d.capture()
                         changed = [box for box in extra if not stable(ref, latest, box)]
                         if (changed and rule.startswith("goods goods_x") and len(extra) == 4
-                                and changed == [extra[-1]] and not self.overlay(latest)
+                                and all(box in extra[-2:] for box in changed) and not self.overlay(latest)
                                 and self.has(latest, rule)):
-                            # Hover animates the free card's count badge. Require the
+                            # Hover animates the buy button and count badge. Require the
                             # same labels, then verify the hovered frame is stable.
                             from stone import NAME, _verify
                             _verify(self, latest, zip(extra, (NAME, "無料", "購入", "1/1")))
@@ -257,16 +261,16 @@ class Runner:
                         if (self.overlay(latest) or not self.has(latest, rule)
                                 or changed
                                 or gui.GetForegroundWindow() != d.h or gui.GetCursorPos() != mouse.point
-                                or gui.WindowFromPoint(mouse.point) != d.h
-                                or gui.ClientToScreen(d.h, xy) != mouse.point):
+                                or not over_window(d.h, mouse.point)
+                                or gui.ClientToScreen(d.h, client_xy) != mouse.point):
                             log("tap_recheck", changed=changed,
                                 focused=gui.GetForegroundWindow() == d.h, cursor=gui.GetCursorPos() == mouse.point,
-                                visible=gui.WindowFromPoint(mouse.point) == d.h)
+                                visible=over_window(d.h, mouse.point))
                             raise Interrupted("Pointer or page changed before tap")
                         check_cancel()
-                        check_job(d.ctrl.post_click(x, y))
+                        check_job(d.ctrl.post_click(*client_xy))
                     else:
-                        check_job(d.ctrl.post_click(x, y))
+                        check_job(d.ctrl.post_click(*client_xy))
                 except MaaJobFailed as exc:
                     raise Stalled("点击未收到回执") from exc
                 log("sent", rule=rule, xy=xy, effect=effect)

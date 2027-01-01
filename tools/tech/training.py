@@ -214,6 +214,10 @@ def finish_sweep(r, page, before, total):
     r.nav(page, BACK, "tr_hub")
 
 
+HARD = "training_title training_normal"
+NORMAL_BUTTON = (1110, 638, 125, 42)
+
+
 def train(r):
     """Start and finish at tr_hub. Never enter the shop or a manual battle."""
     p = r.progress
@@ -226,7 +230,16 @@ def train(r):
             raise Stop("未核实的操作与当前强化类别不一致")
         # First loads can spend 15+ seconds entering a map before the category
         # tab slides into place, without displaying the global loading icon.
-        r.nav("tr_hub", xy, page, animated=True, timeout=40)
+        r.nav("tr_hub", xy, page, HARD, animated=True, timeout=40)
+        rule, a = r.wait(page, HARD, settle=.6)
+        if rule == HARD:
+            # A fresh HARD map has only one skull, with no eligible sweep.
+            # Never change difficulty while reconciling a prior transaction.
+            if (p.effect or len(_stages(a)) != 1
+                    or r.read(a, NORMAL_BUTTON, line=True) != "NORMAL"):
+                raise Stop("未核实强化 NORMAL 切换条件")
+            r.send(HARD, a, (1150, 661), extra=(NORMAL_BUTTON,))
+            r.wait(page, settle=.8)
         (before, stages), a = _stable(r, page, lambda a: _map(r, a))
         if p.effect:
             _recover(r, effect, before)

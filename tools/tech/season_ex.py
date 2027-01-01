@@ -6,7 +6,7 @@ import unicodedata
 import cv2
 
 from season import FINAL, HUB, back_to_hub, locate, next_stage, number, template, verify
-from tech_runtime import Stop
+from tech_runtime import Stop, log
 
 ENTRY = HUB + " ev_ex_left ev_ex_right"
 BOARD = "ev_story_back ev_story_home ev_ex_map"
@@ -195,6 +195,34 @@ def back(r):
     time.sleep(2)
 
 
+TIPS = "defeat_tips defeat_close"
+DEFEAT = "ex_defeat ex_list"
+LOST_NAME = (556, 312, 170, 36)
+
+
+def finish_defeat(r, rule, a):
+    p = r.progress
+    info = p.data["observations"][p.effect]
+    if (p.pending["session"] != r.device.target.created
+            or p.effect != f"season_ex_{info['lane']}_{info['stage']}"):
+        raise Stop("EX 败北记录与当前出击不符")
+    if rule == TIPS:
+        r.send(TIPS, a, (639, 671), animated=True)
+        rule, a = r.wait(DEFEAT, settle=.6)
+    if rule != DEFEAT or stage(r, a, LOST_NAME) != info["stage"]:
+        raise Stop("无法确认 EX 败北关卡")
+    r.send(DEFEAT, a, (781, 534), extra=(LOST_NAME,))
+    _, a = r.wait(BOARD, settle=2)
+    xy = next_stage(a)
+    if not xy:
+        raise Stop("败北后未找到原 EX 关卡")
+    now = open_stage(r, a, xy[0], info["stage"])
+    if now not in (info["before"], info["before"]-1):
+        raise Stop("EX 败北后票数与出击记录不符")
+    r.ack(dict(result="defeat", after=now))
+    back(r)
+
+
 def advance(r, lane):
     _, a = r.wait(BOARD)
     xy = next_stage(a)
@@ -202,21 +230,38 @@ def advance(r, lane):
         return
     n = stage(r, a, (xy[0]-70, 348, 140, 32))
     balance = open_stage(r, a, xy[0], n)
+    blocked = None
+    p = r.progress
+    observed = p.data["observations"]
     while True:
         if r.progress.pending:
             reconcile(r, lane, n, balance)
+        if observed.get("ex_trial") == lane and n > 1:
+            blocked = observed[f"ex_limit_{lane}"]
+            break
         if not balance:
             break
         values, a = verify(r, DECK, lambda a: inspect(r, a))
         selected, before, power, team = values
         if (selected, before) != (n, balance) or min(power, team) <= 0:
             raise Stop("EX 首通关卡或活动票数发生变化")
+        prior = p.data.get("verified", {}).get(f"season_ex_{lane}_{n}", {})
+        if prior.get("result") == "defeat":
+            blocked = dict(stage=n, team=team, power=power, result="defeat")
+            break
         # Preserve the active deck. Allow a small shortfall for first clears.
         if team*100 < power*95:
-            r.progress.record(f"ex_limit_{lane}", dict(stage=n, team=team, power=power))
-            break
+            blocked = dict(stage=n, team=team, power=power, tickets=balance)
+            p.record(f"ex_limit_{lane}", blocked)
+            if n != 1 or getattr(r.device, "try_first_ex", False) is not True or "ex_trial" in observed:
+                break
+            p.record("ex_trial", lane)
+            log("ex_trial", lane=lane, **blocked)
         launch(r, lane, values, a)
-        rule, result = r.wait(RESULT, FINAL, timeout=360, settle=1)
+        rule, result = r.wait(RESULT, FINAL, TIPS, DEFEAT, timeout=360, settle=1)
+        if rule in (TIPS, DEFEAT):
+            finish_defeat(r, rule, result)
+            return blocked or dict(stage=n, team=team, power=power, result="defeat")
         r.send(rule, result, (1054, 627) if rule == RESULT else (945, 628))
         rule, a = r.wait(DECK, BOARD, timeout=50)
         time.sleep(1)
@@ -231,13 +276,17 @@ def advance(r, lane):
             reconcile(r, lane, n+1, now)
             break
         n += 1
-        balance, _ = verify(r, DECK, lambda a: tickets(r, a))
+        (actual, balance), _ = verify(r, DECK, lambda a: (stage(r, a, NAME), tickets(r, a)))
+        if actual != n:
+            raise Stop("EX 结算后关卡未推进，不重复挑战")
     back(r)
+    return blocked
 
 
 def battles(r):
     p = r.progress
     candidates = []
+    limits = []
     info = {}
     lanes = [0, 1]
     if p.pending:
@@ -249,7 +298,7 @@ def battles(r):
                 raise Stop("待核实的 EX 战斗入口未开放")
             continue
         if not (p.pending and "cost" in info):
-            advance(r, lane)
+            limits.append(advance(r, lane))
         _, a = r.wait(BOARD)
         done = cleared(r, a)
         if p.pending:
@@ -262,12 +311,19 @@ def battles(r):
             candidates.append((max(done), lane))
         back_to_hub(r, BOARD, (58, 650))
     if not candidates:
+        # An unreadable map is not evidence of an underpowered first deck.
+        if limits and all(limit and limit["stage"] == 1 for limit in limits):
+            p.record("ex_blocked", limits)
+            log("skipped", task="ex", reason="首关未取得可验证 S 级，保留剩余活动票", limits=limits)
+            return
         raise Stop("未找到可核实的 S 级 EX 关卡")
     n, lane = max(candidates)
     sweep_stage(r, lane, n)
 
 
 def bonus(r):
+    if r.progress.data["observations"].get("ex_blocked"):
+        return
     target = r.progress.data["observations"]["ex_end"]
     sweep_stage(r, target["lane"], target["stage"])
 
