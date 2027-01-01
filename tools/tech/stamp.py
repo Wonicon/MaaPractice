@@ -2,9 +2,7 @@
 import re
 import time
 
-import cv2
-
-from season import QUEST, REWARD, locate, tutorial, verify
+from season import QUEST, REWARD, locate, schedule_slots, tutorial, verify
 from tech_runtime import Stop
 
 LIST = "quest_back ev_tab"
@@ -22,10 +20,7 @@ DATE = re.compile(r"\d{4}/\d\d/\d\d\d\d:\d\d")
 def last_banner(a):
     # The shop, seasonal event and stamp rally share the purple schedule strip.
     # Find the last occupied slot in reading order, then check the stamp logo.
-    mask = cv2.inRange(a[115:600, 600:1224], (205, 50, 60), (255, 166, 224))
-    slots = [(int(y)+115, int(x)+600)
-             for x, y, w, h, area in cv2.connectedComponentsWithStats(mask)[2][1:]
-             if 260 <= w <= 290 and 21 <= h <= 29 and area > 3500]
+    slots = schedule_slots(a)
     if not slots:
         raise Stop("活动列表未显示完整日期条")
     bottom = max(y for y, x in slots)

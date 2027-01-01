@@ -38,7 +38,7 @@ class SeasonTests(unittest.TestCase):
     def test_separate_entry(self):
         self.assertNotIn("event", STEPS)
         self.assertIn("event", main.TASKS)
-        self.assertEqual(len(STEPS), 6)
+        self.assertEqual(len(STEPS), 7)
 
     def test_season_and_party_guards(self):
         self.assertTrue(self.r.has(frame("book", "exchange", "mission", "season"), s.HUB))
@@ -46,6 +46,54 @@ class SeasonTests(unittest.TestCase):
         self.assertTrue(self.r.has(frame("fixed", "party", "sortie"), s.PARTY))
         self.assertFalse(self.r.has(frame("fixed", "sortie"), s.PARTY))
         self.assertFalse(self.r.has(frame("event", "first"), s.LIST))
+
+    def test_season_moves_between_columns_and_rows(self):
+        r = Mock()
+        r.progress.data = {}
+        r.read.return_value = "2027/01/2511:59"
+        for x, y in [(622, 239), (927, 239), (622, 384)]:
+            a = frame()
+            for cx, cy in [(622, 239), (927, 239), (622, 384)]:
+                a[cy:cy+25, cx:cx+277] = (232, 120, 172)
+                a[cy+2:cy+23, cx+5:cx+68] = s.template("first")
+                if (cx, cy) != (x, y):
+                    if cx == 927:
+                        a[cy-74:cy-51, cx+68:cx+261] = s.template("attraction")
+                    else:
+                        a[cy-73:cy-29, cx+88:cx+232] = s.template("stamp_banner")
+            a[384:409, 927:1204] = (60, 140, 250)
+            self.assertEqual(s.season_card(r, a)[1], (x+141, y-52))
+            r.progress.data = {"observations": {"period": "2026/12/3123:59"}}
+            with self.assertRaises(Stop):
+                s.season_card(r, a)
+            r.progress.data = {}
+
+    def test_resume_checks_banner_even_when_expiry_is_identical(self):
+        r = Mock()
+        r.read.return_value = "2027/01/2511:59"
+        a = frame()
+        a[239:264, 622:899] = (232, 120, 172)
+        a[241:262, 627:690] = s.template("first")
+        saved = s.banner_signature(a, (622, 132, 277, 103))
+        r.progress.data = {"observations": {"period": r.read.return_value, "banner": saved}}
+        a[135:148, 892:908] = 255
+        self.assertEqual(s.season_card(r, a)[0], r.read.return_value)
+        a[154:213, 630:870] = 127
+        with self.assertRaises(Stop):
+            s.season_card(r, a)
+
+    def test_ambiguous_or_missing_card_never_clicked(self):
+        r = Mock()
+        r.progress.data = {}
+        r.read.return_value = "2027/01/2511:59"
+        a = frame()
+        with self.assertRaises(Stop):
+            s.season_card(r, a)
+        for x in (622, 927):
+            a[239:264, x:x+277] = (232, 120, 172)
+            a[241:262, x+5:x+68] = s.template("first")
+        with self.assertRaises(Stop):
+            s.season_card(r, a)
 
     def test_next_marker_must_match_its_own_unlocked_icon(self):
         a = frame()
@@ -361,6 +409,7 @@ class Priorities(unittest.TestCase):
         r.progress = SimpleNamespace(queue=["event"], data={"observations": {}},
                                      pending=None, record=Mock())
         order = []
+        r.wait.return_value = (s.HUB, None)
         with patch.object(s, "log"), patch.object(s, "enter"), \
                 patch.object(s, "story", lambda r: order.append("story")), \
                 patch("season_raid.raid", lambda r: order.append("raid")), \

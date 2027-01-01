@@ -6,7 +6,7 @@ import unicodedata
 
 import cv2
 
-from season import HUB, REWARD, locate, match, number, verify
+from season import UI, HUB, REWARD, locate, match, number, verify
 from tech_runtime import Stop
 
 PANEL = "ev_missions ev_cross ev_bulk"
@@ -157,6 +157,8 @@ def find(r, item):
 
 
 def medal_matches(a, x, y):
+    if locate(a, "wallet_red", UI["wallet"])[0] >= .86:
+        return locate(a, "medal_red", (x-78, y+20, 46, 42))[0] >= .78
     score, (cx, cy) = locate(a, "medal", (x-78, y+20, 46, 42))
     if score >= .67:
         return True
@@ -178,6 +180,12 @@ def card(r, a, item, y):
     # across differently aligned crops before calculating a purchase.
     readings = [r.read(a, (x+dx, y+97, 75, 22), line=True) for dx in (-11, -9, -7, -5, -3)]
     value = next((v for v in readings if readings.count(v) >= 3), "")
+    if not value:
+        # A single remaining digit (e.g. 3/10) can be blank at height 22.
+        # Keep the leading edge so 13/15 cannot be truncated to 3/15.
+        taller = [r.read(a, (x+dx, y+97, 75, 24), line=True) for dx in (-9, -7, -5, -3)]
+        if taller[0] and taller.count(taller[0]) >= 3 and all(v in ("", taller[0]) for v in readings):
+            value = taller[0]
     m = re.fullmatch(r"(\d{1,2})/(\d{1,2})", value)
     if not m or int(m[2]) != item.limit or int(m[1]) > item.limit:
         sold = normalized(r.read(a, (x-95, y+56, 190, 74)))
@@ -202,12 +210,15 @@ def checkout(r, a, item, before, quantity):
 
 
 def trade(r, item, y, a, left, before):
+    red = locate(a, "wallet_red", UI["wallet"])[0] >= .86
     qty = min(left, before//item.price)
     x = item.x
     r.send(STORE, a, (x, y+81), extra=(WALLET, (x-97, y-19, 194, 139)))
     r.wait(CONFIRM)
     time.sleep(.55)
     _, a = r.wait(CONFIRM)
+    if red != (locate(a, "cash_red", UI["cash"])[0] >= .86):
+        raise Stop("确认框与商品的活动币不符")
     checkout(r, a, item, before, 1)
     if qty > 1:
         if r.read(a, (813, 463, 49, 30), line=True) != "最大":
@@ -217,7 +228,7 @@ def trade(r, item, y, a, left, before):
     (_, after, _), a = verify(r, CONFIRM, lambda a: checkout(r, a, item, before, qty))
     key = "season_exchange_"+item.key
     r.progress.record(key, dict(before=before, after=after, quantity=qty, remaining=left-qty))
-    r.send(CONFIRM, a, (750, 562), effect=key, extra=(NAME, BEFORE, AFTER, COUNT))
+    r.send(CONFIRM, a, (750, 562), effect=key, extra=(NAME, BEFORE, AFTER, COUNT, UI["cash"]))
     _, a = r.wait(BOUGHT, timeout=50)
     r.send(BOUGHT, a, (637, 560))
     r.wait(STORE)

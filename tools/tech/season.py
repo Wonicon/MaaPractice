@@ -1,4 +1,4 @@
-"""The second Season Event. Independent of daily quests and ordinary raid tickets."""
+"""Season Event discovery and shared story flow. Independent of daily quests and ordinary raid tickets."""
 from functools import lru_cache
 from contextvars import ContextVar
 import json
@@ -14,7 +14,7 @@ from vision import crop
 
 UI = json.loads(Path(__file__).with_name("season_ui.json").read_text("utf8"))
 QUEST = "quest_back ev_event"
-LIST = "quest_back ev_tab ev_first ev_period"
+LIST = "quest_back ev_tab ev_schedule"
 HUB = "ev_season ev_mission ev_exchange ev_book"
 MAP = "ev_story_back ev_story_home ev_story_map"
 PLAY = "ev_playback ev_play_ok"
@@ -42,7 +42,22 @@ def locate(a, key, box=None):
     return score, (x+dx+ref.shape[1]//2, y+dy+ref.shape[0]//2)
 
 
+def schedule_slots(a):
+    """Find complete purple schedule strips, excluding orange reward-only entries."""
+    mask = cv2.inRange(a[115:600, 600:1224], (205, 50, 60), (255, 166, 224))
+    slots = [(int(y)+115, int(x)+600)
+             for x, y, w, h, area in cv2.connectedComponentsWithStats(mask)[2][1:]
+             if 260 <= w <= 290 and 21 <= h <= 29 and area > 3500]
+    return sorted(slots)
+
+
 def match(a, key):
+    if key in ("wallet", "cash"):
+        return max(locate(a, key)[0], locate(a, key+"_red", UI[key])[0]) >= .86
+    if key == "ex_pass":
+        return max(locate(a, k)[0] for k in ("ex_pass", "ex_ticket")) >= .86
+    if key == "schedule":
+        return bool(schedule_slots(a))
     if key in ("challenge", "ticket", "minus", "plus"):
         return max(locate(a, k)[0] for k in (key, key+"_alt")) >= .86
     if key == "raid":
@@ -93,22 +108,55 @@ def enter(r):
     select_event(r)
 
 
+def banner_signature(a, banner):
+    # A compact visual identity independent of slot and notification badge.
+    logo = crop(a, banner)[12:92, 10:260]
+    thumb = cv2.resize(logo, (12, 4), interpolation=cv2.INTER_AREA)
+    return thumb.tobytes().hex()
+
+
+def same_banner(current, saved):
+    if saved is None:
+        return True
+    lhs = np.frombuffer(bytes.fromhex(current), np.uint8)
+    rhs = np.frombuffer(bytes.fromhex(saved), np.uint8)
+    return lhs.shape == rhs.shape and cv2.absdiff(lhs, rhs).mean() < 8
+
+
+def season_card(r, a):
+    observed = r.progress.data.get("observations", {})
+    old = observed.get("period")
+    candidates = []
+    for y, x in schedule_slots(a):
+        banner = (x, y-107, 277, 103)
+        if (y < 220 or locate(a, "first", (x-3, y-3, 72, 32))[0] < .86
+                or locate(a, "attraction", banner)[0] >= .83
+                or locate(a, "stamp_banner", banner)[0] >= .83):
+            continue
+        date_box = (x+76, y-1, 175, 24)
+        date = r.read(a, date_box, line=True)
+        if not re.fullmatch(r"\d{4}/\d\d/\d\d\d\d:\d\d", date):
+            raise Stop("活动截止时间无法确认")
+        if ((not old or old == date)
+                and same_banner(banner_signature(a, banner), observed.get("banner"))):
+            candidates.append((date, (x+141, y-52), banner, date_box))
+    if len(candidates) != 1:
+        raise Stop("无法唯一确定开放中的季节活动，或活动已换期")
+    return candidates[0]
+
+
 def select_event(r):
-    time.sleep(.6)
-    _, a = r.wait(LIST)
-    # The first two date strips identify the two columns. Only the upper
-    # right banner is allowed. Require the actual season label after entry.
-    # Stop before the trailing まで label, which OCR can read as a lone ま.
-    date_box = (1002, 238, 175, 24)
-    date = r.read(a, date_box, line=True)
-    old = r.progress.data.get("observations", {}).get("period")
-    if not re.fullmatch(r"\d{4}/\d\d/\d\d\d\d:\d\d", date) or (old and old != date):
-        raise Stop("第二格活动的截止时间无法确认或已变更")
-    r.send(LIST, a, (1068, 187), extra=(date_box, (941, 142, 240, 84)))
+    time.sleep(.8)
+    (date, xy, banner, date_box), a = verify(r, LIST, lambda a: season_card(r, a))
+    signature = banner_signature(a, banner)
+    r.send(LIST, a, xy, extra=(date_box, banner))
     _, a = r.wait(HUB, timeout=50)
-    if r.read(a, (8, 77, 147, 25), line=True) != "シーズンイベント":
-        raise Stop("第二格不是可识别的季节活动")
+    if (r.read(a, (8, 77, 147, 25), line=True) != "シーズンイベント"
+            or r.read(a, (117, 562, 184, 27), line=True) != date):
+        raise Stop("季节活动标题或截止时间不符")
     r.progress.record("period", date)
+    if "banner" not in r.progress.data["observations"]:
+        r.progress.record("banner", signature)
 
 
 def back_to_hub(r, source, xy):
@@ -140,7 +188,8 @@ def finish_story(r, a):
     from bonus import _lines
     labels = [text.replace(" ", "") for text, box, score in _lines(r, a)
               if score >= .8 and 100 <= box[1] < 235]
-    scheduled = next((v for v in labels if re.search(r"\d+月\d+日", v)), None)
+    scheduled = next((m[0] for v in labels
+                      if (m := re.search(r"(?:\d{4}年)?\d+月\d+日", v))), None)
     if "NEXT" in labels or (match(a, "locked") and not scheduled):
         raise Stop("仍有 NEXT 或锁定原因不明，保留故事地图")
     back_to_hub(r, MAP, (60, 649))
@@ -191,7 +240,13 @@ def advance(r):
             seen.add(episode)
             r.send(MAP+" ev_next", a, xy, extra=(label, (x-29, 255, 58, 57)))
         else:
+            if rule == REWARD:
+                # An unlock overlay may arrive just after the loot panel.
+                time.sleep(1.2)
+                rule, a = r.wait(UNLOCK, REWARD)
             if rule == PARTY:
+                time.sleep(1)
+                _, a = r.wait(PARTY)
                 if r.read(a, (85, 38, 137, 32), line=True) != "固定パーティ":
                     raise Stop("无法核实固定队伍")
             r.send(rule, a, clicks[rule], animated=rule == UNLOCK)
@@ -219,17 +274,44 @@ def verify(r, rule, read):
     return second, a
 
 
-def run(r):
+def battle_step(r):
+    import season_ex
     import season_raid
+    _, a = r.wait(HUB)
+    if r.has(a, season_raid.ENTRY):
+        mode, action = "raid", season_raid.raid
+    elif r.has(a, season_ex.ENTRY):
+        mode, action = "ex", season_ex.battles
+    else:
+        raise Stop("无法判断季节活动的战斗类型")
+    p = r.progress
+    observed = p.data["observations"]
+    if observed.get("battle", mode) != mode or (mode == "ex" and observed.get("finished_raid")):
+        raise Stop("季节活动的战斗类型已改变")
+    p.record("battle", mode)
+    return mode, action
+
+
+def steps(r):
     from season_rewards import missions, exchange
+    yield "story", story
+    mode, action = battle_step(r)
+    yield mode, action
+    yield "missions", missions
+    if mode == "ex":
+        from season_ex import bonus
+        yield "ex_bonus", bonus
+    yield "exchange", exchange
+
+
+def run(r):
     p = r.progress
     if p.queue[:1] != ["event"]:
         raise Stop("季节活动需要单独启动")
     r.wait_interrupt = tutorial
     try:
         enter(r)
-        for name, action in (("story", story), ("raid", season_raid.raid),
-                             ("missions", missions), ("exchange", exchange)):
+        for name, action in steps(r):
             step = "finished_"+name
             if p.data["observations"].get(step):
                 continue

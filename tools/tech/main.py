@@ -173,7 +173,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Techcronoss 日常与进度恢复，默认仅校准窗口",
         epilog="daily 按顺序执行 " + " → ".join(STEPS)
-               + "。event 单独执行第二格季节活动。stamp 单独执行末格集章活动。"
+               + "。event 单独执行季节活动。stamp 单独执行末格集章活动。"
                  "resume 继续未完成的任务。restart 会强制结束已核实的游戏进程，通过 DMM 重开并续跑。")
     parser.add_argument("command", nargs="?", default="align",
                         choices=("align", "daily", "resume", "restart", *TASKS))

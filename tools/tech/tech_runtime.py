@@ -15,7 +15,7 @@ from vision import Vision, crop, fingerprint
 
 TECH = Game("techcronoss.exe", "UnityWndClass", ("テクロノスX",),
             "dmmgameplayer://play/ACL/techcronossx_cl/cl/win")
-STEPS = ("login", "stone", "reinforce", "raid", "expedition", "mission")
+STEPS = ("login", "stone", "reinforce", "raid", "expedition", "free_ten", "mission")
 OUT = ROOT / "debug/tech"
 ASSETS = ROOT / "resource_tech/image"
 ANCHORS = json.loads(Path(__file__).with_name("anchors.json").read_text("utf8"))
@@ -235,7 +235,8 @@ class Runner:
                             raise Stop("滚动位置发生变化")
                         # MaaFW 5.10.1 LegacyEvent moves to (-1,-1) for post_scroll.
                         win32api.mouse_event(win32con.MOUSEEVENTF_WHEEL, 0, 0, scroll, 0)
-                    elif extra and not effect and rule.startswith(("goods goods_x", "tr_map_")):
+                    elif extra and not effect and rule.startswith(
+                            ("goods goods_x", "tr_map_", "ev_story_back ", "ev_store ")):
                         # Let the scroll view see the pointer before pressing,
                         # so it does not interpret the initial move as a drag.
                         import win32api

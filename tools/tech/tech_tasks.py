@@ -1,4 +1,4 @@
-"""One pass through the six daily tasks selected in the original Tech profile."""
+"""One pass through the Tech daily tasks."""
 from functools import lru_cache
 import time
 
@@ -19,6 +19,11 @@ LOGIN = {
 }
 STAMP_HOME = "ev_stamp_title ev_stamp_home stamp_bright"
 BACK = {
+    "ev_store ev_coins ev_close ev_wallet": (1223, 105),
+    "ev_story_back ev_story_home ev_ex_map": (139, 648),
+    "ev_deck_back ev_ex_pass ev_ex_cost ev_ex_start ev_ex_name ev_ex_ranks": (59, 666),
+    "gc_history gc_free_gems gc_home": (139, 650),
+    "gc_confirm gc_cancel": (530, 534),
     "pass_title quest_back": (58, 650),
     "challenge_title challenge_tab quest_back": (58, 648),
     "quest_back event_title ev_tab": (58, 650),
@@ -28,7 +33,9 @@ BACK = {
     "minigame_rules minigame_close": (1223, 54),
     "minigame_title quest_back": (58, 648),
     "fs_confirm fs_zero": (972, 71),
-    "quest_back ev_tab ev_first ev_period": (60, 650),
+    "quest_back ev_tab ev_schedule": (60, 650),
+    "ev_season ev_mission ev_exchange ev_book ev_story_home": (139, 648),
+    "ev_story_back ev_story_home ev_story_map": (139, 648),
     STAMP_HOME: (138, 661),
     "goods goods_x": (1222, 103), "store house": (175, 667),
     "missions mission_x": (1099, 57),
@@ -162,7 +169,9 @@ class Daily(Runner):
             else:
                 xy = LOGIN[rule][2] if rule in LOGIN else BACK[rule]
                 self.send(rule, a, xy)
-                if rule in (STAMP_HOME, "store house"):
+                if rule in (STAMP_HOME, "store house", "gc_history gc_free_gems gc_home",
+                            "ev_season ev_mission ev_exchange ev_book ev_story_home",
+                            "ev_story_back ev_story_home ev_story_map", "ev_story_back ev_story_home ev_ex_map"):
                     self.wait("home", timeout=50)
                     return
                 time.sleep(1)
@@ -231,6 +240,10 @@ class Daily(Runner):
         elif rule == idle:
             p.record("expedition", "nothing to collect")
         self.nav(EXP, (139, 658), "home", timeout=40)
+
+    def free_ten(self):
+        import free_ten
+        free_ten.run(self)
 
     def mission(self):
         from mission import mission
