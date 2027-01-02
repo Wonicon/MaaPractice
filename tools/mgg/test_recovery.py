@@ -387,10 +387,16 @@ class RecoveryTests(unittest.TestCase):
 
     @patch.object(daily.time, "sleep")
     def test_delayed_circle_chest(self, sleep):
-        self.p.start(["circle"])
+        for page, task in ((daily.DAY, "maze"), (daily.WEEK, "circle")):
+            with self.subTest(page=page):
+                sleep.reset_mock()
+                self.check_delayed_chest(page, task)
+                self.assertEqual([c.args for c in sleep.call_args_list], [(4,), (4,)])
+
+    def check_delayed_chest(self, page, task):
+        self.p.start([task])
         r = self.service()
         r.nav, r.send, r.words = Mock(), Mock(), Mock()
-        page = daily.WEEK
         r.send.side_effect = lambda rule, a, xy, effect: r.progress.mark(rule, effect, "test")
         r.wait = Mock(side_effect=[(page + " claim", None), (daily.REWARD, None),
                                    (daily.REWARD, None), (page + " claimed", None)])

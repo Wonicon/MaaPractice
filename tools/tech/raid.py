@@ -91,7 +91,8 @@ def quick_match(r):
             or info.get("matching") or not valid_tier(info)):
         raise Stop("缺少本次挑战记录或已匹配")
     rule = PREP if info["power"] == 85000 else "quick create_room"
-    _, a = r.wait(rule, timeout=45)
+    # The quick-match sprite can already match while it is sliding into place.
+    _, a = r.wait(rule, timeout=45, settle=.8)
     if (r.read(a, ROOM_POWER, line=True) != f"{info['power']:,}"
             or "".join(r.read(a, rect, line=True) for rect in QUICK) != "クイックマッチ"):
         raise Stop("匹配档位或按钮复核失败")

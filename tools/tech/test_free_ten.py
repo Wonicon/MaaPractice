@@ -11,7 +11,7 @@ from tech_runtime import STEPS, Stop
 class FreeTenTests(unittest.TestCase):
     def setUp(self):
         self.r = Mock()
-        self.r.wait.return_value = ("", None)
+        self.r.wait.return_value = ("", np.zeros((720, 1280, 3), np.uint8))
         self.r.progress.done.return_value = False
         self.r.progress.pending = None
         self.enterContext(patch.object(g.time, "sleep"))
@@ -38,6 +38,26 @@ class FreeTenTests(unittest.TestCase):
         self.r.send.assert_not_called()
         self.assertEqual(self.r.scroll.call_count, 2)
 
+    def test_short_balance_trims_only_blank_columns(self):
+        frame = np.full((720, 1280, 3), 232, np.uint8)
+        frame[363:382, 647:689] = 90
+        frame[363:382, 734:776] = 90
+        self.r.read.return_value = "200"
+        for box, start in ((g.BEFORE, 639), (g.AFTER, 726)):
+            self.assertEqual(g.balance(self.r, frame, box), 200)
+            self.assertEqual(self.r.read.call_args.args[1], (start, 354, 58, 36))
+        # A leading digit outside that crop must still reach the OCR engine.
+        frame[363:382, 600:608] = 95
+        g.balance(self.r, frame, g.BEFORE)
+        self.assertEqual(self.r.read.call_args.args[1], g.BEFORE)
+
+    def test_animation_requires_same_readable_quota(self):
+        self.r.read.side_effect = ["40回", "40回", "40回", "30回", "40回", ""]
+        self.assertTrue(g.same_quota(self.r, "before", "after"))
+        self.assertFalse(g.same_quota(self.r, "before", "after"))
+        with self.assertRaises(Stop):
+            g.same_quota(self.r, "before", "after")
+
     def test_no_gems_or_tickets(self):
         for label, after in [("チケットでガチャを10回引けます", "6490"),
                              ("無料でガチャを10回引けます", "3490")]:
@@ -55,6 +75,19 @@ class FreeTenTests(unittest.TestCase):
         r.progress.data = {"observations": {"free_ten": {"gems": 6490, "remaining": 50}}}
         g.receipt(r, g.RESULT, g.QUOTA)
         r.ack.assert_called_once_with({"gems": 6490, "remaining": 40})
+
+    def test_single_row_and_alternate_skip_still_require_receipt(self):
+        r = self.r
+        skip = "gc_skip_icon gc_skip_text"
+        r.wait.side_effect = [(skip, None)] + [(g.SINGLE_ROW, None)]*3
+        r.progress.data = {"observations": {"free_ten": {"gems": 410, "remaining": 40}}}
+        r.read.side_effect = ["あと30回", "410"]*2
+        g.finish(r)
+        self.assertIn(skip, r.wait.call_args_list[0].args)
+        self.assertIn(g.SINGLE_ROW, r.wait.call_args_list[1].args)
+        r.send.assert_called_once_with(skip, None, (1187, 32))
+        r.ack.assert_called_once_with({"gems": 410, "remaining": 30})
+        r.nav.assert_called_once_with(g.SINGLE_ROW+" ev_story_home", (139, 648), "home", timeout=50)
 
     def test_reconnect_never_draws_again(self):
         self.r.progress.pending = {"effect": "free_ten"}

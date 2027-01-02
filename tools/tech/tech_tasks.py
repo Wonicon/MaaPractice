@@ -175,7 +175,9 @@ class Daily(Runner):
                 logging_in = submitted = True
                 time.sleep(2)
             elif rule == "home":
-                time.sleep(1.3 if logging_in else .3)
+                # Edge can render the lobby for several seconds before the
+                # first daily login calendar covers it.
+                time.sleep(5 if submitted else 1.3 if logging_in else .3)
                 latest = self.device.capture()
                 if not self.overlay(latest) and self.has(latest, "home"):
                     return

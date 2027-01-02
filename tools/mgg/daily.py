@@ -102,7 +102,7 @@ class Daily(Runner):
         for _ in range(4):
             if rule == REWARD:
                 self.nav(REWARD, (640, 649), *end)
-                time.sleep(4 if page == WEEK else 1)
+                time.sleep(4 if page in (DAY, WEEK) else 1)
             rule, a = self.wait(REWARD, *end, timeout=30)
             if rule != REWARD:
                 break

@@ -216,8 +216,14 @@ class Runner:
                         raise Interrupted("复核时页面变化 " + rule)
                     check_cancel()
                     time.sleep(.06)
-                if not all(stable(ref, a, r) for r in extra):
-                    raise Stop("提交前复核未通过 " + rule)
+                changed = [box for box in extra if not stable(ref, a, box)]
+                if changed:
+                    # The free banner animates behind the translucent quota.
+                    # Only navigation to checkout may use a second text check.
+                    import free_ten
+                    if (effect or rule != free_ten.OFFER or changed != [free_ten.QUOTA]
+                            or not free_ten.same_quota(self, ref, a)):
+                        raise Stop("提交前复核未通过 " + rule)
                 if not animated and not stable(ref, a, (x-22, y-10, 44, 20)):
                     raise Interrupted("点击位置尚未稳定 " + rule)
                 d.guard()

@@ -2,6 +2,8 @@
 import re
 import time
 
+import cv2
+
 from season import number, verify
 from tech_runtime import Stop, stable
 
@@ -10,6 +12,8 @@ LIMITED = PAGE+" gc_banner gc_limit gc_zero"
 OFFER = LIMITED+" gc_draw"
 USED = LIMITED+" gc_used"
 RESULT = "gc_result gc_left gc_free_gems quest_back"
+# Some ten-pulls use one row and leave the standard lower card strip empty.
+SINGLE_ROW = "gc_members gc_reset gc_left gc_free_gems quest_back"
 BREAK = "gc_break gc_ok"
 CONFIRM = "gc_confirm gc_question gc_accept gc_cancel"
 GEMS = (1126, 21, 99, 32)
@@ -20,15 +24,35 @@ BEFORE = (568, 354, 129, 36)
 AFTER = (726, 354, 132, 36)
 
 
+def quota(r, a):
+    m = re.fullmatch(r"([1-9][0-9]?0)回", r.read(a, QUOTA, line=True))
+    if not m:
+        raise Stop("无法确认免费十连剩余次数")
+    return int(m[1])
+
+
+def same_quota(r, before, now):
+    return quota(r, before) == quota(r, now)
+
+
 def offer(r, a):
     labels = [r.read(a, b, line=True) for b in (
         (1198, 539, 50, 28), (1148, 462, 90, 25), (1124, 493, 135, 43), (1081, 360, 176, 28))]
     if labels != ["無料", "1日1回限定", "10回引く", "実行可能ガチャ回数"]:
         raise Stop("免费十连的价格、次数或每日限制不符")
-    m = re.fullmatch(r"([1-9][0-9]?0)回", r.read(a, QUOTA, line=True))
-    if not m:
-        raise Stop("无法确认免费十连剩余次数")
-    return number(r, a, GEMS), int(m[1])
+    return number(r, a, GEMS), quota(r, a)
+
+
+def balance(r, a, box):
+    # The two amounts align to opposite edges. Remove only blank margins,
+    # retaining every digit and separator, even for a short balance.
+    x, y, w, h = box
+    field = a[y:y+h, x:x+w]
+    left, _, width, height = cv2.boundingRect(cv2.inRange(field, (0, 0, 0), (180, 180, 180)))
+    if 13 <= height <= 26 and 0 < width < w // 2:
+        start = max(0, left-8)
+        box = (x+start, y, min(w, left+width+8)-start, h)
+    return number(r, a, box)
 
 
 def confirmation(r, a):
@@ -36,7 +60,7 @@ def confirmation(r, a):
         MESSAGE, (565, 277, 151, 33), (470, 355, 58, 34), (695, 513, 137, 38))]
     if labels != ["無料でガチャを10回引けます", "引きますか？", "無償", "ガチャを引く"]:
         raise Stop("未确认免费十连，拒绝抽卡")
-    return number(r, a, BEFORE), number(r, a, AFTER)
+    return balance(r, a, BEFORE), balance(r, a, AFTER)
 
 
 def submit(r, gems, remaining):
@@ -89,10 +113,11 @@ def receipt(r, rule, box):
 
 def finish(r):
     for _ in range(12):
-        rule, a = r.wait(RESULT, BREAK, "gc_skip", timeout=100, settle=.5)
-        if rule == RESULT:
+        rule, a = r.wait(RESULT, SINGLE_ROW, BREAK, "gc_skip", "gc_skip_icon gc_skip_text",
+                         timeout=100, settle=.5)
+        if rule in (RESULT, SINGLE_ROW):
             receipt(r, rule, (1089, 488, 151, 46))
-            r.nav(RESULT+" ev_story_home", (139, 648), "home", timeout=50)
+            r.nav(rule+" ev_story_home", (139, 648), "home", timeout=50)
             return
         r.send(rule, a, (637, 630) if rule == BREAK else (1187, 32))
         time.sleep(1.5)
