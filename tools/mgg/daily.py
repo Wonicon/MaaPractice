@@ -159,6 +159,8 @@ class Daily(Runner):
         self.claim("missions md")
         self.nav("missions md mw_btn", (78, 356), "missions mw")
         self.claim("missions mw")
+        status = self.progress.data.get("observations", {}).get("missions mw")
+        log("weekly_status", cleared=status == "cleared", outcome=status)
         self.home("missions mw")
 
     def relic(self):

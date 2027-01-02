@@ -9,6 +9,7 @@ FLOOR = "sim_title sim_now"
 PREP = "sim_prep sim_allowed attack"
 COUNT = (1082, 623, 158, 30)
 LABEL = (708, 141, 489, 39)
+LABEL_PADDED = (708, 139, 489, 44)
 STAGE = (125, 226, 78, 42)
 
 
@@ -20,6 +21,9 @@ def read(r, rule):
         count = re.fullmatch(r"本日あと(10|[0-9])回", r.v.read(a, COUNT, line=True))
         prep = rule == PREP
         title = r.v.read(a, LABEL if prep else STAGE, line=True)
+        if prep and not title:
+            # Some two-digit stage labels need a few more pixels above/below.
+            title = r.v.read(a, LABEL_PADDED, line=True)
         level = re.fullmatch(r"[ァ-ヿー]+シミ[ュユ]レートSTAGE([0-9]{1,3})" if prep
                              else r"([0-9]{1,3})", title)
         if count and level:

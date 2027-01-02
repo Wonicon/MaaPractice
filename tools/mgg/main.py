@@ -48,8 +48,17 @@ def recover(r):
             and r.has(a, REWARD)):
         r.home(r.circle_entry_reward())
         return
+    if r.progress.queue[:1] == ["seven_days"] and r.has(a, "days_list days_close"):
+        r.nav("days_list days_close", (640, 649), HOME)
+        return
     if r.progress.queue[:1] == ["seven_days"] and r.has(a, "missions days_event house"):
         r.home("missions days_event house")
+        return
+    if (r.progress.queue[:1] == ["simulation"] and not r.progress.pending
+            and r.progress.data["last_ui"] == "sim_title sim_now sim_prepare"
+            and r.has(a, "sim_prep sim_allowed attack")):
+        r.nav("sim_prep sim_allowed attack", (55, 35), "sim_title sim_now")
+        r.home("sim_title sim_now")
         return
     if r.progress.queue[:1] == ["simulation"] and r.has(a, "sim_title house"):
         r.home("sim_title house")

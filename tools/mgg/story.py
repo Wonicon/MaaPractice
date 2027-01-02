@@ -35,6 +35,11 @@ def run(r):
             r.nav(ENTRY, (1184, 190), PLAY, BATTLE, CLEAR)
         elif page in (PLAY, BATTLE):
             stage = r.v.read(image, STAGE, line=True)
+            # A background stroke beside the stage number can read as a leading dash.
+            if re.fullmatch(r"-1-[1-9][0-9]?", stage):
+                narrow = r.v.read(image, (1114, 604, 66, 32), line=True)
+                if stage == "-" + narrow:
+                    stage = narrow
             if not re.fullmatch(r"1-[1-9][0-9]?", stage):
                 raise Stop("无法确认活动前篇关卡编号")
             if previous and int(stage[2:]) != int(previous[2:]) + 1:

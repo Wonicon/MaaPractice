@@ -99,6 +99,7 @@ WORDS = {
     "gacha": ((104, 13, 89, 42), "ガチ[ャヤ]"),
     "circle_gacha": ((887, 98, 381, 75), "サークルガチ[ャヤ]"),
     "sim_title": ((104, 14, 205, 40), "バトルシミ[ュユ]レート"),
+    "tower_sale": ((519, 169, 236, 35), "フラッシ[ュユ]セール"),
     "sim_prepare": ((1100, 657, 126, 43), "出[撃擊]準備"),
     "days_claim": ((1090, 647, 120, 36), "一括受取"),
     "ten_close": ((584, 611, 112, 40), "閉じる"),
@@ -214,6 +215,10 @@ class Runner:
         for key in rule.split():
             if key in WORDS:
                 roi, pattern = WORDS[key]
+                if key == "mission_clear" and "mw" in rule.split():
+                    # The weekly message extends beyond both ends of the daily label.
+                    roi = (458, 476, 514, 47)
+                    pattern = "ウィークリーミッションをクリアしました[！!ノ]?"
                 if not self.word_matches(a, key, roi, pattern):
                     if (key not in home_controls or
                             not {"gift", "mission"}.issubset(rule.split()) or
@@ -278,6 +283,10 @@ class Runner:
             if self.has(a, NETWORK) and NETWORK not in rules:
                 if not leaving_network:
                     raise Disconnected("通信异常")
+            elif "report next" in rules and self.has(a, "tower_sale overlay_x"):
+                # A milestone sale may cover the tower victory screen.
+                self.send("tower_sale overlay_x", a, (1236, 43), animated=True)
+                time.sleep(.7)
             elif self.has(a, "aff_up aff_label"):
                 self.send("aff_up aff_label", a, (638, 290))
                 time.sleep(.7)

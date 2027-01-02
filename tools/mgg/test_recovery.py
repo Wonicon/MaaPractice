@@ -11,6 +11,7 @@ import daily
 import free_ten
 import simulation
 import seven_days
+import story
 from vision import single_ten_price
 import circle_tasks
 import circle_shop
@@ -428,11 +429,50 @@ class RecoveryTests(unittest.TestCase):
         self.assertIn(daily.REWARD, r.wait.call_args_list[2].args)
         self.assertTrue(Progress(self.folder).done(page))
 
+    @patch.object(seven_days.time, "sleep")
+    @patch.object(seven_days, "datetime")
+    def test_calendar_waits_for_late_banner(self, clock, sleep):
+        clock.now.return_value = seven_days.END - free_ten.timedelta(days=1)
+        r = Mock()
+        image = np.zeros((720, 1280, 3), dtype=np.uint8)
+        image[265:285, 438:496, 0] = 230
+        image[285:296, 627:648, 2] = 200
+        r.has.side_effect = [True, False, True]
+        r.wait.return_value = (seven_days.PANEL, image)
+        seven_days.run(r)
+        r.nav.assert_called_with(seven_days.LIST+" days_newyear", (810, 198), seven_days.PANEL)
+        r.progress.record.assert_called_once_with("day_1", "clear")
+        r.send.assert_not_called()
+
+    @patch.object(story.time, "sleep")
+    def test_story_leading_dash_requires_corroboration(self, sleep):
+        for second in ("1-1", "1-2"):
+            with self.subTest(second=second):
+                r = Mock()
+                r.wait.side_effect = [(story.PLAY, None), (story.CLEAR, None)]
+                r.v.read.side_effect = ["-1-1", second, "CLEAR"]
+                if second == "1-1":
+                    story.run(r)
+                    r.nav.assert_called_once()
+                else:
+                    with self.assertRaises(runner.Stop):
+                        story.run(r)
+                    r.nav.assert_not_called()
+
     def test_calendar_ignores_locked_days(self):
         image = np.zeros((720, 1280, 3), dtype=np.uint8)
         image[265:285, 438:496, 0] = 230
         image[285:296, 748:769, 2] = 200
         self.assertEqual(list(seven_days.tabs(image)), [(1, 467, True), (2, 588, False)])
+
+    @patch.object(simulation.time, "sleep")
+    def test_tower_padded_label_still_requires_two_matching_reads(self, sleep):
+        r = Mock()
+        r.wait.return_value = (simulation.PREP, "frame")
+        r.v.read.side_effect = ["本日あと4回", "", "シャイシミュレートSTAGE50"] * 2
+        self.assertEqual(simulation.read(r, simulation.PREP), ((50, 4), "frame"))
+        self.assertEqual([c.args[1] for c in r.v.read.call_args_list],
+                         [simulation.COUNT, simulation.LABEL, simulation.LABEL_PADDED] * 2)
 
     def test_simulation_reentry(self):
         r = Mock()
@@ -450,6 +490,17 @@ class RecoveryTests(unittest.TestCase):
         r.has = lambda frame, key: key == ("level_popup level_rank" if frame is first else "report next")
         self.assertEqual(r.wait("report next")[0], "report next")
         r.send.assert_called_once_with("level_popup level_rank", first, (633, 272))
+
+    @patch.object(runner.time, "sleep")
+    def test_tower_milestone_sale_dismissed_before_victory(self, sleep):
+        r = self.service()
+        sale, result = object(), object()
+        r.device.capture = Mock(side_effect=[sale, result])
+        r.send = Mock()
+        r.has = lambda frame, rule: rule == ("tower_sale overlay_x" if frame is sale else "report next")
+        with patch.object(runner, "loading_hint", return_value=False):
+            self.assertEqual(r.wait("report next"), ("report next", result))
+        r.send.assert_called_once_with("tower_sale overlay_x", sale, (1236, 43), animated=True)
 
     def test_tower_exhaustion(self):
         r = Mock()
@@ -484,6 +535,18 @@ class RecoveryTests(unittest.TestCase):
         self.assertIn(daily.REWARD, r.nav.call_args_list[1].args)
         r.nav.assert_called_with(daily.REWARD, (640, 649), daily.DAY, daily.WEEK)
 
+    def test_weekly_clear_requires_weekly_text(self):
+        r = self.service()
+        r.v = Mock()
+        r.v.match.return_value = True
+        labels = {(103, 13, 132, 42): "ミッション", (5, 335, 136, 39): "ウィークリー",
+                  (458, 476, 514, 47): "ウィークリーミッションをクリアしました！"}
+        r.v.read.side_effect = lambda a, roi, **kw: labels.get(roi, "")
+        r.words(None, "missions mw mission_clear")
+        labels[(458, 476, 514, 47)] = "デイリーミッションをクリアしました！"
+        with self.assertRaises(runner.Unsent):
+            r.words(None, "missions mw mission_clear")
+
     def test_claimed_week_skips_day(self):
         self.p.start(["mission"])
         self.p.mark("missions mw claim", "missions mw", "before")
@@ -492,7 +555,9 @@ class RecoveryTests(unittest.TestCase):
         r.send = Mock()
         r.words = Mock()
         r.wait = Mock(return_value=("missions mw claimed", None))
-        r.mission()
+        with patch.object(daily, "log") as logged:
+            r.mission()
+        logged.assert_called_with("weekly_status", cleared=False, outcome="nothing to claim")
         r.words.assert_called_once_with(None, "missions mw claim")
         r.send.assert_not_called()
         self.assertTrue(Progress(self.folder).done("missions mw"))

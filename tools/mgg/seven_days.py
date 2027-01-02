@@ -30,8 +30,14 @@ def run(r):
     if not r.has(a, "days_icon"):
         r.progress.record("new_year", "calendar not found")
         return
-    _, a = r.nav("gift mission days_icon", (165, 165), LIST)
-    if not r.has(a, "days_newyear"):
+    r.nav("gift mission days_icon", (165, 165), LIST)
+    # The list frame and close button appear before the event artwork.
+    for _ in range(10):
+        time.sleep(.35)
+        _, a = r.wait(LIST)
+        if r.has(a, "days_newyear"):
+            break
+    else:
         r.progress.record("new_year", "banner not found")
         r.nav(LIST, (640, 649), "gift mission")
         return
