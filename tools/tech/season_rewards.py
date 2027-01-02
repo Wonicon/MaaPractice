@@ -6,7 +6,7 @@ import unicodedata
 
 import cv2
 
-from season import UI, HUB, REWARD, locate, match, number, verify
+from season import UI, HUB, REWARD, currency, locate, match, number, verify
 from tech_runtime import Stop
 
 PANEL = "ev_missions ev_cross ev_bulk"
@@ -157,8 +157,11 @@ def find(r, item):
 
 
 def medal_matches(a, x, y):
-    if locate(a, "wallet_red", UI["wallet"])[0] >= .86:
-        return locate(a, "medal_red", (x-78, y+20, 46, 42))[0] >= .78
+    suffix = currency(a, "wallet")
+    if suffix is None:
+        return False
+    if suffix:
+        return locate(a, "medal"+suffix, (x-78, y+20, 46, 42))[0] >= .78
     score, (cx, cy) = locate(a, "medal", (x-78, y+20, 46, 42))
     if score >= .67:
         return True
@@ -210,14 +213,16 @@ def checkout(r, a, item, before, quantity):
 
 
 def trade(r, item, y, a, left, before):
-    red = locate(a, "wallet_red", UI["wallet"])[0] >= .86
+    coin = currency(a, "wallet")
+    if coin is None:
+        raise Stop("未确认活动币")
     qty = min(left, before//item.price)
     x = item.x
     r.send(STORE, a, (x, y+81), extra=(WALLET, (x-97, y-19, 194, 139)))
     r.wait(CONFIRM)
     time.sleep(.55)
     _, a = r.wait(CONFIRM)
-    if red != (locate(a, "cash_red", UI["cash"])[0] >= .86):
+    if coin != currency(a, "cash"):
         raise Stop("确认框与商品的活动币不符")
     checkout(r, a, item, before, 1)
     if qty > 1:

@@ -365,6 +365,22 @@ class Priorities(unittest.TestCase):
         a[480:500, 170:215] = (140, 70, 255)
         self.assertTrue(sr.selected_tab(a, 5))
 
+    def test_currency_variants_must_match(self):
+        import season
+        import season_rewards as sr
+        for suffix in ("", "_red", "_pink"):
+            a = frame()
+            for key in ("wallet", "cash"):
+                icon = season.template(key+suffix)
+                x, y, _, _ = season.UI[key]
+                h, w = icon.shape[:2]
+                a[y:y+h, x:x+w] = icon
+                self.assertEqual(sr.currency(a, key), suffix)
+            a[354:379, 325:353] = season.template("medal"+suffix)
+            self.assertTrue(sr.medal_matches(a, 396, 326))
+        a[354:379, 325:353] = season.template("medal_red")
+        self.assertFalse(sr.medal_matches(a, 396, 326))
+
     def test_shifted_card_and_dropped_quantity_digit(self):
         import season_rewards as sr
         r = Mock()
@@ -375,7 +391,7 @@ class Priorities(unittest.TestCase):
             self.assertIsNone(sr.position(None, item))
             item = sr.replace(item, x=x)
             r.read.side_effect = [item.name, "1/15", "", "15/15", "15/15", "15/15", "300"]
-            with patch.object(sr, "wallet", return_value=1936):
+            with patch.object(sr, "wallet", return_value=1936), patch.object(sr, "currency", return_value="_red"):
                 self.assertEqual(sr.card(r, None, item, y), (15, 1936))
 
     def test_complete_each_tier_before_the_next(self):

@@ -76,6 +76,8 @@ def selector(r, a):
         # A lone digit such as 8 can disappear in the wider crop.
         count = number(r, a, (978, 665, 43, 26))
     badge = unicodedata.normalize("NFKC", r.read(a, BADGE, line=True))
+    if not badge and count < 10:
+        badge = unicodedata.normalize("NFKC", r.read(a, (978, 552, 45, 21), line=True))
     before = tickets(r, a)
     if (not 0 < count <= 50 or badge not in (f"{count}回分", f"{count}日分")
             or r.read(a, SKIP, line=True) != "スキップ"):

@@ -25,6 +25,22 @@ class ExTests(unittest.TestCase):
         with self.assertRaises(Stop):
             season.battle_step(r)
 
+    def test_single_digit_badge_fallback_requires_same_count(self):
+        with patch.object(ex, "number", return_value=9), patch.object(ex, "tickets", return_value=15):
+            self.r.read.side_effect = ["", "9回分", "スキップ", "EXバトル2"]
+            self.assertEqual(ex.selector(self.r, None), (2, 15, 9))
+            self.r.read.side_effect = ["", "8回分"]
+            with self.assertRaises(Stop):
+                ex.selector(self.r, None)
+
+    def test_pink_pass_only_in_ex_ticket_slot(self):
+        a = frame()
+        icon = season.template("ex_pass_pink")
+        a[26:50, 780:809] = icon
+        self.assertFalse(season.match(a, "ex_pass"))
+        a[26:50, 846:875] = icon
+        self.assertTrue(season.match(a, "ex_pass"))
+
     def test_only_rank_s_qualifies(self):
         a = frame()
         for cx in (152, 391):

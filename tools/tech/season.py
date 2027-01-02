@@ -51,11 +51,19 @@ def schedule_slots(a):
     return sorted(slots)
 
 
+def currency(a, key):
+    scores = [(locate(a, key+suffix, UI[key])[0], suffix)
+              for suffix in ("", "_red", "_pink")]
+    score, suffix = max(scores)
+    return suffix if score >= .86 else None
+
+
 def match(a, key):
     if key in ("wallet", "cash"):
-        return max(locate(a, key)[0], locate(a, key+"_red", UI[key])[0]) >= .86
+        return currency(a, key) is not None
     if key == "ex_pass":
-        return max(locate(a, k)[0] for k in ("ex_pass", "ex_ticket")) >= .86
+        return (max(locate(a, k)[0] for k in ("ex_pass", "ex_ticket")) >= .86
+                or locate(a, "ex_pass_pink", UI["ex_pass"])[0] >= .90)
     if key == "schedule":
         return bool(schedule_slots(a))
     if key in ("challenge", "ticket", "minus", "plus"):
