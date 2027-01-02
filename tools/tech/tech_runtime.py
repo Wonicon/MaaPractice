@@ -237,7 +237,10 @@ class Runner:
                     raise Interrupted("复核帧已过期")
                 mouse.submitted = True
                 try:
-                    if scroll is not None:
+                    if rule.startswith("ep_") and scroll is None:
+                        from episode import tap
+                        tap(self, mouse, rule, a, xy, client_xy, extra, animated)
+                    elif scroll is not None:
                         import win32api
                         import win32con
                         if gui.GetForegroundWindow() != d.h:

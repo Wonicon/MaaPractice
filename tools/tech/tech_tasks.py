@@ -66,7 +66,7 @@ def score(a, name, roi):
 
 class Daily(Runner):
     def match(self, a, name):
-        if name in ("goods_btn", "raid_ticket"):
+        if name in ("goods_btn", "raid_ticket", "ep_love", "ep_battle"):
             return super().match(a, name) or super().match(a, name + "_alt")
         if name == "ev_auto" and super().match(a, "story_auto_on"):
             return True
@@ -217,6 +217,10 @@ class Daily(Runner):
         self.nav(REINFORCE, (555, 658), "tr_hub", timeout=30)
         training.train(self)
         self.nav("tr_hub quest_back", (60, 648), "home", timeout=40)
+
+    def episode(self):
+        from episode import run
+        run(self)
 
     def raid(self):
         from raid import raid
