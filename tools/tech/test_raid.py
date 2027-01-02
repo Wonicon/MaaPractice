@@ -24,6 +24,26 @@ class OneRaid(TestCase):
         self.enterContext(patch("raid.time.sleep"))
         self.enterContext(patch("raid.log"))
 
+    def test_disconnect_after_matching_relogs_before_read_only_check(self):
+        def submit(r, power):
+            self.p.record("raid", dict(power=power, before=694, cost=3, matching=True))
+            self.p.mark("challenge", "raid", "first")
+            return True
+
+        with patch("raid.open_list", return_value=85000), \
+             patch("raid.challenge", side_effect=submit) as challenge, \
+             patch("raid.quick_match") as match, \
+             patch("raid.finish_battle", side_effect=raid.Disconnected()), \
+             patch("raid.reconcile") as reconcile:
+            raid.raid(self.r)
+            challenge.assert_called_once()
+            match.assert_called_once()
+            self.r.send.assert_called_once_with(raid.NETWORK, None, (943, 250))
+            self.r.wait.assert_called_with(raid.TITLE, timeout=65)
+            self.r.lobby.assert_called_once_with(startup=True)
+            reconcile.assert_called_once_with(self.r)
+            self.assertEqual(self.p.effect, "raid")
+
     def test_no_higher_cost_or_wrong_tier(self):
         for wrong in ("120,000", "20", "4"):
             self.r.read.side_effect = ["85,000" if wrong.isdigit() else wrong,

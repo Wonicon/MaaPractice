@@ -9,6 +9,8 @@ import numpy as np
 
 import daily
 import free_ten
+import simulation
+import seven_days
 from vision import single_ten_price
 import circle_tasks
 import circle_shop
@@ -241,6 +243,26 @@ class RecoveryTests(unittest.TestCase):
         self.assertFalse(saved.queue)
         self.assertEqual([i["step"] for i in saved.data["completed"]], ["dig","mail","mission"])
 
+    def test_tower_disconnect_prefers_title_and_preserves_submission(self):
+        self.p.start(["simulation"])
+        r = self.service()
+        r.nav, r.lobby, r.wait = Mock(), Mock(), Mock()
+
+        def tower():
+            if not r.progress.pending:
+                r.progress.mark("attack", "sim:2:155:5", "after")
+                raise runner.Disconnected("offline")
+            self.assertEqual(r.progress.effect, "sim:2:155:5")
+            r.ack("verified on re-entry")
+
+        r.simulation = tower
+        with patch("main.recover"), patch("main.time.sleep"), patch("main.new_session") as reboot:
+            main.run(r)
+        reboot.assert_not_called()
+        r.nav.assert_called_once_with(runner.NETWORK, (640, 547), "title", timeout=45)
+        r.lobby.assert_called_once()
+        self.assertFalse(r.progress.queue)
+
     def test_stuck_budget_stops(self):
         self.p.start(["mail"])
         r = self.service()
@@ -405,6 +427,55 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(r.nav.call_count, 2)
         self.assertIn(daily.REWARD, r.wait.call_args_list[2].args)
         self.assertTrue(Progress(self.folder).done(page))
+
+    def test_calendar_ignores_locked_days(self):
+        image = np.zeros((720, 1280, 3), dtype=np.uint8)
+        image[265:285, 438:496, 0] = 230
+        image[285:296, 748:769, 2] = 200
+        self.assertEqual(list(seven_days.tabs(image)), [(1, 467, True), (2, 588, False)])
+
+    def test_simulation_reentry(self):
+        r = Mock()
+        r.progress.effect = "sim:2:159:1"
+        with patch.object(simulation, "read", return_value=((160, 0), None)):
+            simulation.climb(r, 2)
+        r.ack.assert_called_once()
+        r.send.assert_not_called()
+
+    def test_level_popup_during_victory(self):
+        r = self.service()
+        first, second = (np.zeros((720, 1280, 3), dtype=np.uint8) for _ in range(2))
+        r.device.capture = Mock(side_effect=[first, second])
+        r.send = Mock()
+        r.has = lambda frame, key: key == ("level_popup level_rank" if frame is first else "report next")
+        self.assertEqual(r.wait("report next")[0], "report next")
+        r.send.assert_called_once_with("level_popup level_rank", first, (633, 272))
+
+    def test_tower_exhaustion(self):
+        r = Mock()
+        r.progress.pending = None
+        frames = [((150, 1), None), ((150, 1), None), ((151, 0), None)]
+        with patch.object(simulation, "read", side_effect=frames):
+            simulation.climb(r, 2)
+        r.ack.assert_called_once_with({"stage": 151, "left": 0})
+        self.assertEqual(r.send.call_count, 2)
+        r.progress.record.assert_called_once_with("tower_2", {"stage": 151, "left": 0})
+
+    def test_tower_refuses_mismatched_count(self):
+        r = Mock()
+        r.progress.pending = None
+        with patch.object(simulation, "read", side_effect=[((151, 9), None), ((151, 8), None)]):
+            with self.assertRaises(runner.Stop):
+                simulation.climb(r, 2)
+        r.send.assert_called_once()
+        r.ack.assert_not_called()
+
+    def test_tower_zero(self):
+        r = Mock()
+        r.progress.pending = None
+        with patch.object(simulation, "read", return_value=((160, 0), None)):
+            simulation.climb(r, 3)
+        r.send.assert_not_called()
 
     def test_circle_entry_chest(self):
         r = self.service()

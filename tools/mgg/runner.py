@@ -98,6 +98,10 @@ WORDS = {
     "cw": ((1, 383, 136, 39), "ウィークリー"),
     "gacha": ((104, 13, 89, 42), "ガチ[ャヤ]"),
     "circle_gacha": ((887, 98, 381, 75), "サークルガチ[ャヤ]"),
+    "sim_title": ((104, 14, 205, 40), "バトルシミ[ュユ]レート"),
+    "sim_prepare": ((1100, 657, 126, 43), "出[撃擊]準備"),
+    "days_claim": ((1090, 647, 120, 36), "一括受取"),
+    "ten_close": ((584, 611, 112, 40), "閉じる"),
     "ten_top": ((1075, 658, 171, 38), "ガチ[ャヤ]TOPへ"),
     "ten_button": ((1147, 542, 111, 35), "10回募集"),
     "ten_zero": ((1146, 580, 36, 27), "0"),
@@ -274,6 +278,15 @@ class Runner:
             if self.has(a, NETWORK) and NETWORK not in rules:
                 if not leaving_network:
                     raise Disconnected("通信异常")
+            elif self.has(a, "aff_up aff_label"):
+                self.send("aff_up aff_label", a, (638, 290))
+                time.sleep(.7)
+            elif self.has(a, "level_popup level_rank"):
+                self.send("level_popup level_rank", a, (633, 272))
+                time.sleep(.7)
+            elif "level rank" not in rules and self.has(a, "level rank"):
+                self.send("level rank", a, (632, 230))
+                time.sleep(.7)
             elif loading_hint(a) and "LOADING" in self.v.read(a, LOADING, line=True):
                 if not extended:
                     extended = True

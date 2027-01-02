@@ -48,6 +48,12 @@ def recover(r):
             and r.has(a, REWARD)):
         r.home(r.circle_entry_reward())
         return
+    if r.progress.queue[:1] == ["seven_days"] and r.has(a, "missions days_event house"):
+        r.home("missions days_event house")
+        return
+    if r.progress.queue[:1] == ["simulation"] and r.has(a, "sim_title house"):
+        r.home("sim_title house")
+        return
     if r.has(a, PREVIOUS_RANK):
         r.nav(PREVIOUS_RANK, (1236, 43), "exercise house", animated=True)
         r.home("exercise house")
@@ -137,7 +143,9 @@ def run(r, *, fresh=False, budget=1):
             continue
         except RECOVERABLE as exc:
             cause = exc
-            if isinstance(exc, Disconnected) and not reconnects and not progress.pending:
+            # Towers verify both the next floor and the remaining quota after login.
+            tower = step == "simulation" and (progress.effect or "").startswith("sim:")
+            if isinstance(exc, Disconnected) and not reconnects and (tower or not progress.pending):
                 reconnects += 1
                 log("reconnect", task=step)
                 time.sleep(2)

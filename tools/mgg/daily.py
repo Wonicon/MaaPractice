@@ -9,6 +9,7 @@ from runner import PREVIOUS_RANK, Runner, Stop, log
 
 HOME = "gift mission"
 LOGIN_BONUSES = {
+    "limited_memory ten_close ten_move": (640, 630),
     "newyear_ten ten_close ten_move": (640, 630),
     "pickup_login pickup_x": (1236, 42),
     "monthly_calendar monthly_login pickup_x": (1236, 42),
@@ -141,6 +142,17 @@ class Daily(Runner):
 
     def maze(self):
         maze.complete(self)
+
+    def seven_days(self):
+        import seven_days
+        seven_days.run(self)
+
+    def simulation(self):
+        import simulation
+        self.nav(HOME + " quest_btn", (765, 674), QUEST)
+        self.nav(QUEST + " sim_btn", (836, 443), simulation.MAP)
+        simulation.run(self)
+        self.home(simulation.MAP)
 
     def mission(self):
         self.nav(HOME, (1226, 240), "missions md")

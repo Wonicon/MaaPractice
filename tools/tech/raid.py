@@ -2,7 +2,7 @@
 import re
 import time
 
-from tech_runtime import Stop, log
+from tech_runtime import NETWORK, TITLE, Disconnected, Stop, log
 from tech_tasks import RAID_MENU
 
 LIST = "raid_ticket raid_house raid_challenge"
@@ -133,15 +133,29 @@ def raid(r):
         # even if the result screen was interrupted before the debit settled.
         if p.effect != "raid" or p.pending["session"] == r.device.target.created:
             raise Stop("重登后才能确认团本票耗")
-        r.nav("home quest_btn", (724, 668), RAID_MENU, timeout=45)
-        r.nav(RAID_MENU, (1158, 54), LIST, timeout=50)
-        check_debit(r)
-        return
+        return reconcile(r)
     power = open_list(r)
     if not challenge(r, power):
         return
-    quick_match(r)
-    finish_battle(r)
+    try:
+        quick_match(r)
+        finish_battle(r)
+    except Disconnected:
+        if p.effect != "raid" or p.pending["session"] != r.device.target.created:
+            raise
+        # The server requires a title login. Never re-submit the match.
+        _, frame = r.wait(NETWORK, timeout=3, extend_loading=False)
+        log("raid_reconnect")
+        r.send(NETWORK, frame, (943, 250))
+        r.wait(TITLE, timeout=65)
+        r.lobby(startup=True)
+        reconcile(r)
+
+
+def reconcile(r):
+    r.nav("home quest_btn", (724, 668), RAID_MENU, timeout=45)
+    r.nav(RAID_MENU, (1158, 54), LIST, timeout=50)
+    check_debit(r)
 
 
 def finish_battle(r):

@@ -36,6 +36,10 @@ class WaitExpired(Stop):
     pass
 
 
+class Disconnected(WaitExpired):
+    """Recognized server error that explicitly returns to the title screen."""
+
+
 class Interrupted(Stop):
     """The foreground changed before submission. Never reuse the old coordinates."""
 
@@ -135,7 +139,7 @@ class Runner:
                 if self.clear_popup(top, a):
                     deadline = max(deadline, time.monotonic()+8)
             elif top == NETWORK and NETWORK not in rules:
-                raise WaitExpired("通信失败，需要返回标题")
+                raise Disconnected("通信失败，需要返回标题")
             elif top == "loading":
                 if extend_loading and not extended:
                     extended = True
