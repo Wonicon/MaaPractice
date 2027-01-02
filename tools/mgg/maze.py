@@ -4,7 +4,7 @@ import time
 
 import cv2
 
-from circle_tasks import DAY, MAZE, find_card
+from circle_tasks import DAY, WEEK, MAZE, find_card
 from runner import Stop, Unsent, WaitExpired, log
 from vision import crop
 
@@ -202,7 +202,7 @@ def travel(r):
     raise Stop("探索步骤达到上限")
 
 
-def enter(r, card, current):
+def enter(r, card, current, page=DAY):
     effect = f"maze:{current}"
     card.challenge(r, MAZE)
     rule, a = r.wait(START, ENTRY_REWARD, *ACTIVE, timeout=50)
@@ -235,16 +235,20 @@ def enter(r, card, current):
         r.send(FORMATION, a, (1161, 676), extra=[area], effect=effect)
     elif r.progress.effect != effect:
         raise Stop("非本次任务启动的探索，不接管")
-    finish_run(r)
+    finish_run(r, page)
 
 
-def finish_run(r):
+def finish_run(r, page=DAY):
     travel(r)
-    r.nav(START, (48, 34), DAY, timeout=35)
+    back, _ = r.nav(START, (48, 34), DAY, page, timeout=35)
+    if back == DAY and page == WEEK:
+        r.circle_week()
+    elif back == DAY and page != DAY:
+        raise Stop("未回到活动任务页")
 
 
-def verify_run(r, current):
-    receipt = find_card(r, DAY, MAZE)
+def verify_run(r, current, page=DAY):
+    receipt = find_card(r, page, MAZE)
     if receipt is None or receipt.row.counts(MAZE)[0] != current+1:
         raise Stop("社团探索进度未增加，停止重复出发")
     r.ack(receipt.row.progress)
@@ -253,17 +257,25 @@ def verify_run(r, current):
 def resume_active(r):
     # Only continue a known in-run screen in the original Unity session.
     p = r.progress
-    match = re.fullmatch(r"maze:([0-4])", p.effect or "")
-    if (not match or p.queue[:1] != ["maze"] or p.pending.get("session") != r.device.target.created
+    import event_tasks
+    task = p.queue[0] if p.queue else None
+    page = {"circle_weekly": WEEK, "maze": DAY, "event": event_tasks.PANEL}.get(task)
+    limit = {"circle_weekly": 20, "maze": 5, "event": p.data.get("observations", {}).get("event_maze_goal", 0)}
+    match = re.fullmatch(r"maze:([0-9]{1,2})", p.effect or "")
+    if (not match or not page or int(match[1]) >= limit[task]
+            or p.pending.get("session") != r.device.target.created
             or p.data.get("observations", {}).get("ore_pending")):
         return False
     a = r.device.capture()
     if not any(r.has(a, rule) for rule in ACTIVE):
         return False
     log("maze_resume", effect=p.effect)
-    finish_run(r)
-    verify_run(r, int(match[1]))
-    r.home(DAY)
+    finish_run(r, page)
+    if task == "event":
+        event_tasks.verify_maze(r, int(match[1]), event_tasks.load())
+    else:
+        verify_run(r, int(match[1]), page)
+    r.home(page)
     return True
 
 

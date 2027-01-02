@@ -140,8 +140,16 @@ class Daily(Runner):
     def circle(self):
         circle_shop.complete(self)
 
+    def circle_weekly(self):
+        import circle_weekly
+        circle_weekly.complete(self)
+
     def maze(self):
         maze.complete(self)
+
+    def event(self):
+        import event_tasks
+        event_tasks.complete(self)
 
     def seven_days(self):
         import seven_days
@@ -355,6 +363,15 @@ class Daily(Runner):
         self.nav(ACT, (402, 649), QUEST)
         self.home(QUEST)
 
+    def open_exercise(self):
+        self.quest()
+        destinations = ("exercise house", PREVIOUS_RANK)
+        rule, _ = self.nav(QUEST + " exercise_btn", (1008, 433), *destinations,
+                           DRILL_CHOICE, timeout=35)
+        if rule == DRILL_CHOICE:
+            # Limited-time combined drills add a chooser. Keep the normal mode.
+            self.nav(DRILL_CHOICE, (460, 548), *destinations, timeout=35)
+
     def drills(self):
         verified = self.progress.data["verified"]
         played_before = sum(key.startswith("exercise:") for key in verified)
@@ -366,13 +383,7 @@ class Daily(Runner):
         if not need and not played_before and not self.progress.pending:
             log("skip", task="drills", reason="no outstanding Circle drill")
             return
-        self.quest()
-        destinations = ("exercise house", PREVIOUS_RANK)
-        rule, _ = self.nav(QUEST + " exercise_btn", (1008, 433), *destinations,
-                           DRILL_CHOICE, timeout=35)
-        if rule == DRILL_CHOICE:
-            # Limited-time combined drills add a chooser. Keep the normal mode.
-            self.nav(DRILL_CHOICE, (460, 548), *destinations, timeout=35)
+        self.open_exercise()
         # Circle gates entry. Once inside, use all remaining daily attempts.
         played = played_before + self.exercise(5 - played_before)
         self.home("exercise house")

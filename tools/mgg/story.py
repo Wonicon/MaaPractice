@@ -7,7 +7,7 @@ from runner import Stop, log
 ENTRY = "event_header event_first event_access"
 PLAY = "story_header story_scenario story_play"
 BATTLE = "story_header story_battle story_start"
-CLEAR = "story_header story_clear story_difficulty"
+CLEAR = "story_header story_clear"
 FORMATION = "maze_formation story_first_reward attack house"
 VICTORY = "report next"
 REWARD = "received ok"
@@ -19,7 +19,7 @@ PLAYBACK = (CHOICES, FAST, FAST_ON, REWARD)
 STAGE = (1105, 602, 85, 38)
 
 
-def run(r):
+def run(r, *, chapter="1", on_stage=None):
     previous = None
     pages = (CLEAR, ENTRY, PLAY, BATTLE, TOOLS, *PLAYBACK, VICTORY)
     for _ in range(80):
@@ -36,14 +36,16 @@ def run(r):
         elif page in (PLAY, BATTLE):
             stage = r.v.read(image, STAGE, line=True)
             # A background stroke beside the stage number can read as a leading dash.
-            if re.fullmatch(r"-1-[1-9][0-9]?", stage):
+            if re.fullmatch(rf"-{chapter}-[1-9][0-9]?", stage):
                 narrow = r.v.read(image, (1114, 604, 66, 32), line=True)
                 if stage == "-" + narrow:
                     stage = narrow
-            if not re.fullmatch(r"1-[1-9][0-9]?", stage):
-                raise Stop("无法确认活动前篇关卡编号")
+            if not re.fullmatch(rf"{chapter}-[1-9][0-9]?", stage):
+                raise Stop("无法确认活动关卡编号")
             if previous and int(stage[2:]) != int(previous[2:]) + 1:
                 raise Stop("活动关卡未按顺序推进 " + stage)
+            if on_stage:
+                on_stage(stage)
             log("story_stage", stage=stage, page=page)
             previous = stage
             if page == PLAY:

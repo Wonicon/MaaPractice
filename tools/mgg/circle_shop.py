@@ -43,10 +43,10 @@ def balance(r, page, box):
     raise Stop("未读到稳定的社团道具数量")
 
 
-def draw(r, amount):
+def draw(r, amount, tag=DRAW_TAG):
     _, a = r.nav(SINGLE, (946, 563), DRAW_OK, extra=[TICKETS])
     boxes = check_cost(r, a, amount, 1, 367)
-    r.send(DRAW_OK, a, (756, 545), extra=boxes, effect=DRAW_TAG)
+    r.send(DRAW_OK, a, (756, 545), extra=boxes, effect=tag)
     # Movies differ by rarity. The result has a second, paid repeat button.
     team, skip = "draw_team", "draw_skip"
     page, _ = r.wait(DRAW_RESULT, skip, team, timeout=90)
@@ -57,10 +57,10 @@ def draw(r, amount):
     r.nav(DRAW_RESULT, (928, 676), GACHA, timeout=40)
 
 
-def trade(r, amount):
+def trade(r, amount, tag=TRADE_TAG):
     _, a = r.nav(TICKET, (310, 419), TRADE_OK, extra=[COINS])
     boxes = check_cost(r, a, amount, 5, 378)
-    r.send(TRADE_OK, a, (758, 649), extra=boxes, effect=TRADE_TAG)
+    r.send(TRADE_OK, a, (758, 649), extra=boxes, effect=tag)
     r.wait("received ok", timeout=60)
     r.nav("received ok", (640, 649), SHOP, timeout=40)
 

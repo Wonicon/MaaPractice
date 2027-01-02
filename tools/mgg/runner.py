@@ -101,6 +101,9 @@ WORDS = {
     "sim_title": ((104, 14, 205, 40), "バトルシミ[ュユ]レート"),
     "tower_sale": ((519, 169, 236, 35), "フラッシ[ュユ]セール"),
     "sim_prepare": ((1100, 657, 126, 43), "出[撃擊]準備"),
+    "ev_tab": ((34, 339, 96, 41), "イベント"),
+    "ev_open": ((1076, 425, 62, 27), "開催中"),
+    "ev_missions": ((405, 556, 126, 29), "ミッション"),
     "days_claim": ((1090, 647, 120, 36), "一括受取"),
     "ten_close": ((584, 611, 112, 40), "閉じる"),
     "ten_top": ((1075, 658, 171, 38), "ガチ[ャヤ]TOPへ"),
@@ -155,7 +158,8 @@ WORDS = {
     "md": ((7, 255, 140, 34), "デイリー"),
     "mw": ((5, 335, 136, 39), "ウィークリー"),
     "claim": ((1081, 643, 144, 41), "一括受取"),
-    "mission_clear": ((484, 477, 463, 47), "(?:デイリー|ウィークリー)ミッションをクリアしました[！!ノ]?"),
+    "weekly_clear": ((458, 476, 514, 47), "ウィークリーミッションをクリアしました[！!ノ]?"),
+    "mission_clear": ((484, 477, 463, 47), "デイリーミッションをクリアしました[！!ノ]?"),
     "event_relic_get": ((505, 283, 270, 44), "RELICGET"),
     "relic_get": ((462, 258, 353, 58), "RELICGET"),
 }
@@ -215,10 +219,9 @@ class Runner:
         for key in rule.split():
             if key in WORDS:
                 roi, pattern = WORDS[key]
-                if key == "mission_clear" and "mw" in rule.split():
+                if key == "mission_clear" and {"cw", "mw"}.intersection(rule.split()):
                     # The weekly message extends beyond both ends of the daily label.
-                    roi = (458, 476, 514, 47)
-                    pattern = "ウィークリーミッションをクリアしました[！!ノ]?"
+                    roi, pattern = WORDS["weekly_clear"]
                 if not self.word_matches(a, key, roi, pattern):
                     if (key not in home_controls or
                             not {"gift", "mission"}.issubset(rule.split()) or

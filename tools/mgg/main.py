@@ -4,6 +4,8 @@ from tempfile import TemporaryDirectory
 import time
 
 import cv2
+import circle_weekly
+import event_tasks
 import maze
 import free_ten
 import story
@@ -43,11 +45,20 @@ def recover(r):
     if r.progress.queue[:1] == ["free_ten"] and r.has(a, free_ten.PAGE):
         free_ten.leave(r)
         return
-    if (r.progress.queue and r.progress.queue[0] in ("drills", "maze", "circle")
+    if (r.progress.queue and r.progress.queue[0] in ("drills", "maze", "circle", "circle_weekly")
             and not r.progress.pending and r.progress.data["last_ui"] == "circle circle_mission"
             and r.has(a, REWARD)):
         r.home(r.circle_entry_reward())
         return
+    if r.progress.queue[:1] == ["event"]:
+        if r.has(a, REWARD) and r.progress.data.get("last_ui") == event_tasks.PANEL+" claim":
+            r.nav(REWARD, (640, 649), event_tasks.PANEL)
+            r.home(event_tasks.PANEL)
+            return
+        for rule in (event_tasks.HUB, event_tasks.PANEL, story.PLAY, story.BATTLE, story.CLEAR):
+            if r.has(a, rule):
+                r.home(rule)
+                return
     if r.progress.queue[:1] == ["seven_days"] and r.has(a, "days_list days_close"):
         r.nav("days_list days_close", (640, 649), HOME)
         return
@@ -206,7 +217,7 @@ def execute(args):
     for name in ("det.onnx", "rec.onnx", "keys.txt"):
         if not (ROOT / "resource/model/ocr" / name).is_file():
             raise FileNotFoundError(f"缺少 OCR 模型文件 {name}，未启动或终止游戏")
-    progress.prepare(args.command, free_ten.daily_steps(STEPS), args.close_game)
+    progress.prepare(args.command, circle_weekly.daily_steps(free_ten.daily_steps(STEPS)), args.close_game)
     target = unique()
     fresh = target is None
     if args.command == "story":
@@ -254,7 +265,7 @@ def execute(args):
                         raise Stop("演习结算与余次不符")
                     r.ack(f"exercise:{count}")
                     return run(r, budget=args.restarts)
-            if (args.command == "resume" and target and progress.queue[:1] == ["maze"]
+            if (args.command == "resume" and target and progress.queue[:1] in (["maze"], ["circle_weekly"], ["event"])
                     and (progress.effect or "").startswith("maze:")):
                 d = Device(target=target)
                 d.align()

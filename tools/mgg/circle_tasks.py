@@ -13,7 +13,7 @@ WEEK = "missions circle_label cw"
 DRILL = re.compile(r"戦術演習に([15])回挑戦する")
 MAZE = re.compile(r"メイズ探索を([1-9]\d?)回行う")
 DRAW = re.compile(r"サークルガチ[ャヤ]を(1|10)回引く")
-TRADE = re.compile(r"サークル交換所でアイテムを([13])回購入する")
+TRADE = re.compile(r"サークル交換所でアイテムを(1|3|10)回購入する")
 VISIT = re.compile("サークル画面に移動する")
 KINDS = (VISIT, DRILL, MAZE, DRAW, TRADE)
 TOP, BOTTOM, PITCH = 237, 624, 119
@@ -47,14 +47,15 @@ class Card:
     row: Row
     top: int
     image: np.ndarray
+    page: str = DAY
 
     def challenge(self, r, kind):
-        current, goal = self.row.counts(kind, None if kind == MAZE else 1)
+        current, goal = self.row.counts(kind, None if kind == MAZE or self.page == WEEK else 1)
         if kind not in (DRAW, TRADE, MAZE) or current >= goal:
             raise Stop("没有可执行的社团任务")
         y = self.top
-        rects = [(184, y+7, 467, 39), (475, y+72, 70, 34), (1100, y+37, 78, 37)]
-        r.send(DAY, self.image, (1140, y+55), extra=rects)
+        rects = [(184, y+7, 467, 39), (475, y+72, 100, 34), (1100, y+37, 78, 37)]
+        r.send(self.page, self.image, (1140, y+55), extra=rects)
 
 
 def spans(mask):
@@ -85,8 +86,8 @@ def layout(image):
 
 
 def read_page(v, image, page):
-    if page != DAY or not all(v.match(image, k) for k in DAY.split()):
-        raise Stop("未确认社团日任务页")
+    if page not in (DAY, WEEK) or not all(v.match(image, k) for k in page.split()):
+        raise Stop("未确认社团任务页")
 
     def read(roi):
         return unicodedata.normalize("NFKC", v.read(image, roi, line=True)).replace(" ", "")
@@ -96,8 +97,8 @@ def read_page(v, image, page):
         if not re.fullmatch(pattern, read(roi)):
             raise Stop("社团任务标题或周期不符 " + name)
     if v.match(image, "mission_clear"):
-        if not re.fullmatch("デイリーミッションをクリアしました[!ノ]?",
-                            read(WORDS["mission_clear"][0])):
+        roi, pattern = WORDS["weekly_clear" if page == WEEK else "mission_clear"]
+        if not re.fullmatch(pattern, read(roi)):
             raise Stop("社团完成提示未能核对")
         return (), 0, 0, True
     tops, first, total, bottom = layout(image)
@@ -106,7 +107,7 @@ def read_page(v, image, page):
         title = read((184, y+7, 310, 39))
         if not known(title):
             title = read((184, y+7, 467, 39))
-        fraction = read((475, y+72, 70, 34))
+        fraction = read((475, y+72, 100 if page == WEEK else 70, 34))
         if not re.fullmatch(r"\d+/\d+", fraction):
             # The pink 2/2 loses confidence with too much white padding.
             fraction = read((482, y+77, 64 if "10回" in title else 49, 25))
@@ -130,25 +131,26 @@ def stable_page(r, page):
     raise Stop("社团任务连续两帧未能确认，未出击")
 
 
-def find_card(r, page, kind):
-    if page != DAY:
-        raise Stop("只允许查找社团日任务")
+def find_card(r, page, kind, *, snapshot=None):
+    if page != DAY and not (page == WEEK and kind in (MAZE, TRADE, DRAW)):
+        raise Stop("不支持该社团任务")
     seen = {}
     size = None
     for _ in range(8):
-        image, (rows, first, total, bottom) = stable_page(r, page)
+        image, (rows, first, total, bottom) = snapshot or stable_page(r, page)
+        snapshot = None
         if size is not None and size != total:
             raise Stop("社团任务列表发生变化")
         size = total
         for index, row in enumerate(rows, first):
             if seen.setdefault(index, row) != row:
                 raise Stop("社团任务滚动后出现冲突")
-        log("circle_read", period="daily", first=first, total=total, bottom=bottom,
+        log("circle_read", period="daily" if page == DAY else "weekly", first=first, total=total, bottom=bottom,
             rows=[vars(row) for row in rows])
         matches = [(j, row) for j, row in enumerate(rows) if kind.fullmatch(row.title)]
         if len(matches) == 1:
             j, row = matches[0]
-            return Card(row, layout(image)[0][j], image)
+            return Card(row, layout(image)[0][j], image, page)
         if len(matches) > 1:
             raise Stop("同类社团任务重复，未操作")
         if bottom and set(seen) == set(range(total)):
@@ -157,9 +159,9 @@ def find_card(r, page, kind):
             raise Stop("存在未识别的社团任务，未操作")
         # Swipe only in the inert central strip, never on a challenge or claim button.
         if bottom:
-            r.send(DAY, image, (684, 297), swipe=(684, 447, 480))
+            r.send(page, image, (684, 297), swipe=(684, 447, 480))
         else:
-            r.send(DAY, image, (684, 515), swipe=(684, 365, 480))
+            r.send(page, image, (684, 515), swipe=(684, 365, 480))
         time.sleep(1.6)
     raise Stop("社团任务列表未完整读完，未操作")
 
